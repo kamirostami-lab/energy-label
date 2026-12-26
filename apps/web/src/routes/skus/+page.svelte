@@ -63,6 +63,80 @@
     }
   }
 
+  let deletingSku = $state<string | null>(null);
+  let skuMessage = $state('');
+  let skuError = $state<string | null>(null);
+
+  async function deleteSku(sku: SkuSummary) {
+    const exports =
+      sku.exportCount === 0
+        ? ''
+        : sku.exportCount === 1
+          ? ' with its export and its files'
+          : ` with its ${sku.exportCount} exports and their files`;
+    if (!confirm(`Delete ${sku.name}${exports}? This cannot be undone.`)) return;
+    deletingSku = sku.id;
+    skuMessage = '';
+    skuError = null;
+    try {
+      const res = await api<{ message?: string }>(`skus/${encodeURIComponent(sku.id)}`, {
+        method: 'DELETE',
+      });
+      if (res.ok || res.status === 404) {
+        skus = skus?.filter((s) => s.id !== sku.id) ?? null;
+        skuMessage = `${sku.name} was deleted.`;
+      } else {
+        skuError = res.data?.message ?? 'The SKU could not be deleted. Try again.';
+      }
+    } catch {
+      skuError = 'The SKU could not be deleted. Check your connection and try again.';
+    } finally {
+      deletingSku = null;
+    }
+  }
+
+  let confirmEmail = $state('');
+  let deletingAccount = $state(false);
+  let accountDeleted = $state(false);
+  let deleteError = $state<string | null>(null);
+  let deleteField = $state<HTMLInputElement | null>(null);
+  /** The server asks Stripe as well; this only saves a wasted attempt. */
+  const planRenews = $derived(
+    session.account?.printReady === 'subscription' &&
+      session.account.subscription?.cancelAtPeriodEnd === false,
+  );
+
+  async function deleteAccount(event: SubmitEvent) {
+    event.preventDefault();
+    deleteError = null;
+    if (confirmEmail.trim() === '') {
+      deleteError = 'Enter the email address of this account to confirm.';
+      deleteField?.focus();
+      return;
+    }
+    deletingAccount = true;
+    try {
+      const res = await api<{ message?: string; field?: string }>('account/delete', {
+        method: 'POST',
+        body: { email: confirmEmail },
+      });
+      if (res.ok) {
+        accountDeleted = true;
+        session.account = null;
+        skus = null;
+        filledFor = null;
+        confirmEmail = '';
+      } else {
+        deleteError = res.data?.message ?? 'Your account could not be deleted. Try again.';
+        if (res.data?.field === 'email') deleteField?.focus();
+      }
+    } catch {
+      deleteError = 'Your account could not be deleted. Check your connection and try again.';
+    } finally {
+      deletingAccount = false;
+    }
+  }
+
   const beverageLabel = (id: string | null) =>
     BEVERAGE_TYPES.find((t) => t.id === id)?.label ?? '—';
   const roles: Array<{ value: Account['role']; label: string }> = [
@@ -82,6 +156,11 @@
   {#if !session.checked}
     <p>Loading…</p>
   {:else if !session.account}
+    {#if accountDeleted}
+      <p class="msg ok" role="status">
+        Your account and everything stored for it have been deleted.
+      </p>
+    {/if}
     <p>
       <a href="/sign-in">Sign in</a> to see your SKUs: each product’s values, and every export with the
       rules version it used.
@@ -122,6 +201,7 @@
                 <th scope="col">Rules version</th>
                 <th scope="col" class="number">Exports</th>
                 <th scope="col">Updated</th>
+                <th scope="col"><span class="visually-hidden">Delete</span></th>
               </tr>
             </thead>
             <tbody>
@@ -135,6 +215,17 @@
                   <td>{sku.lastExport?.rulesVersion ?? '—'}</td>
                   <td class="number">{sku.exportCount}</td>
                   <td>{shortDate(sku.updatedAt)}</td>
+                  <td>
+                    <button
+                      type="button"
+                      class="delete"
+                      aria-label="Delete {sku.name}"
+                      onclick={() => deleteSku(sku)}
+                      disabled={deletingSku !== null}
+                    >
+                      {deletingSku === sku.id ? 'Deleting…' : 'Delete'}
+                    </button>
+                  </td>
                 </tr>
               {/each}
             </tbody>
@@ -143,6 +234,11 @@
         <p class="hint">
           Open a SKU to change its values, export it, or download the files of an earlier export.
         </p>
+        <p class="hint">Each export shows the date until which its files are kept.</p>
+      {/if}
+      <p class="saved" role="status">{skuMessage}</p>
+      {#if skuError}
+        <p class="msg block" role="alert">{skuError}</p>
       {/if}
     </section>
 
@@ -187,6 +283,44 @@
           >Plans and billing</a
         >.
       </p>
+    </section>
+
+    <section aria-labelledby="delete-heading">
+      <h2 id="delete-heading">Delete account</h2>
+      {#if planRenews}
+        <p>Cancel your plan under <a href="/billing">Plans and billing</a> first.</p>
+      {:else}
+        <p>
+          This deletes your SKUs, your export records and all their files. It cannot be undone, so
+          download what you need first. Stripe keeps the invoices of your purchases.
+        </p>
+        {#if session.account.exportCredits > 0}
+          <p class="msg warning">
+            Unused bought exports are deleted too: {session.account.exportCredits}.
+          </p>
+        {/if}
+        <form novalidate onsubmit={deleteAccount}>
+          <div class="field">
+            <label for="confirm-email">Email address of this account</label>
+            <input
+              id="confirm-email"
+              type="email"
+              autocomplete="off"
+              bind:value={confirmEmail}
+              bind:this={deleteField}
+              aria-invalid={deleteError !== null}
+              aria-describedby="confirm-email-hint"
+            />
+            <p class="hint" id="confirm-email-hint">Type it to confirm.</p>
+          </div>
+          {#if deleteError}
+            <p class="msg block" role="alert">{deleteError}</p>
+          {/if}
+          <button type="submit" class="secondary danger" disabled={deletingAccount}>
+            {deletingAccount ? 'Deleting…' : 'Delete my account'}
+          </button>
+        </form>
+      {/if}
     </section>
   {/if}
 </main>
@@ -247,5 +381,19 @@
     margin: 0;
     color: var(--ok);
     font-weight: 600;
+  }
+  button.delete {
+    font: inherit;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--block);
+    text-decoration: underline;
+    cursor: pointer;
+  }
+  button.danger {
+    margin-top: 0.75rem;
+    border-color: var(--block);
+    color: var(--block);
   }
 </style>

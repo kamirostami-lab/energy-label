@@ -13,6 +13,7 @@ import type { Env } from './env.ts';
 import { crossSite, noStore, problem } from './http.ts';
 import type { Stripe } from './billing/stripe.ts';
 import type { Mailer } from './mail.ts';
+import { SWEEP_INTERVAL_MS, sweep } from './retention.ts';
 import { registerAuthRoutes } from './routes/auth.ts';
 import { registerBillingRoutes } from './routes/billing.ts';
 import { registerSkuRoutes } from './routes/skus.ts';
@@ -33,6 +34,7 @@ export {
   verifyStripeSignature,
   type Stripe,
 } from './billing/stripe.ts';
+export { RETENTION, sweep } from './retention.ts';
 export { normaliseEmail } from './routes/auth.ts';
 export { FREE_EXPORT_COOKIE } from './routes/statement.ts';
 
@@ -43,6 +45,16 @@ export interface ApiDependencies {
   newId?: () => string;
   mailer?: (env: Env) => Mailer | null;
   stripe?: (env: Env) => Stripe | null;
+}
+
+/** Keeps the Worker alive for work after the answer; null outside a Worker (the unit tests). */
+function afterResponse(c: Context): ((work: Promise<unknown>) => void) | null {
+  try {
+    const ctx = c.executionCtx;
+    return (work) => ctx.waitUntil(work);
+  } catch {
+    return null; // Hono throws when the request came without an execution context
+  }
 }
 
 export function createApi(dependencies: ApiDependencies = {}) {
@@ -70,6 +82,24 @@ export function createApi(dependencies: ApiDependencies = {}) {
       return problem(c, { status: 403, error: 'cross_site', message: 'Cross-site request.' });
     }
     await next();
+  });
+
+  // The clean-up of what is past its period (./retention.ts) follows a request, after its answer.
+  let nextSweep = 0;
+  app.use('*', async (c, next) => {
+    await next();
+    const now = deps.now();
+    const after = afterResponse(c);
+    if (!after || !c.env?.DB || now.getTime() < nextSweep) return;
+    nextSweep = now.getTime() + SWEEP_INTERVAL_MS;
+    after(
+      sweep(c.env, now).then(
+        (emptied) => {
+          if (emptied > 0) deps.log({ event: 'files_expired', exports: emptied });
+        },
+        (error: unknown) => deps.log({ event: 'sweep_failed', name: (error as Error).name }),
+      ),
+    );
   });
 
   registerStatementRoutes(app, deps);
