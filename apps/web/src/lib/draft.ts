@@ -65,3 +65,36 @@ export function restoreForm(base: FormState, stored: Partial<FormState>): FormSt
   }
   return form;
 }
+
+/**
+ * The label being made, kept in this tab so that a reload, or a phone that drops the page while
+ * another app is open, does not lose it. A saved label is read from the account instead.
+ */
+const WORK_KEY = 'energy-panel:label';
+
+export type Work = Omit<Draft, 'skuId'>;
+
+export function keepWork(work: Work | null): void {
+  try {
+    if (work) sessionStorage.setItem(WORK_KEY, JSON.stringify(work));
+    else sessionStorage.removeItem(WORK_KEY);
+  } catch {
+    // Without storage a reload starts again.
+  }
+}
+
+export function recallWork(): Work | null {
+  try {
+    const work = JSON.parse(sessionStorage.getItem(WORK_KEY) ?? 'null') as Partial<Work> | null;
+    if (typeof work?.form !== 'object' || work.form === null) return null;
+    const text = (value: unknown) => (typeof value === 'string' ? value : '');
+    return {
+      form: work.form,
+      producer: text(work.producer),
+      sku: text(work.sku),
+      batch: text(work.batch),
+    };
+  } catch {
+    return null;
+  }
+}

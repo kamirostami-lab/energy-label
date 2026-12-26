@@ -3,7 +3,16 @@
 // listed with its rules version, the SKU list and its CSV, and axe-core on the new pages.
 import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import { checkAxe, enterFsanzExample, signIn, signInLink, status, uniqueEmail } from './helpers';
+import {
+  checkAxe,
+  checks,
+  enterFsanzExample,
+  openStep,
+  signIn,
+  signInLink,
+  startLabel,
+  uniqueEmail,
+} from './helpers';
 
 test('signs in with an emailed link, saves a SKU, exports it and lists it', async ({ page }) => {
   await signIn(page, uniqueEmail());
@@ -16,20 +25,19 @@ test('signs in with an emailed link, saves a SKU, exports it and lists it', asyn
   await expect(page.getByText('Account details saved.')).toBeVisible();
 
   await page.getByRole('link', { name: 'New SKU' }).click();
-  await expect(page.getByRole('status').first()).not.toHaveText('Checking…');
-  await expect(page.getByLabel('Producer')).toHaveValue('Komms-Haus');
   await enterFsanzExample(page);
-  await page.getByLabel('Product', { exact: true }).fill('Reserve Tawny');
+  await expect(page.getByLabel('Producer')).toHaveValue('Komms-Haus');
+  await page.getByLabel('Drink', { exact: true }).fill('Reserve Tawny');
   await page.getByLabel('Vintage or batch').fill('Batch 7');
-  await page.getByRole('button', { name: 'Save SKU' }).click();
-  await expect(page.getByText('Saved to your SKUs.')).toBeVisible();
-  await expect(page).toHaveURL(/\/\?sku=[\w-]+$/);
+  await page.getByRole('button', { name: 'Save label' }).click();
+  await expect(page.getByText('Saved to My labels.')).toBeVisible();
+  await expect(page).toHaveURL(/\/\?sku=[\w-]+#files$/);
 
   await page.getByLabel('Vintage or batch').fill('Batch 8');
   await expect(page.getByText('Unsaved changes.')).toBeVisible();
 
   // Exporting saves the change first, then records the export against the SKU.
-  await page.getByRole('button', { name: 'Export free preview files' }).click();
+  await page.getByRole('button', { name: 'Make the free preview' }).click();
   await expect(page.getByRole('heading', { name: 'Your preview files' })).toBeFocused();
   const links = page.locator('ul.files a');
   await expect(links).toHaveCount(2);
@@ -44,15 +52,15 @@ test('signs in with an emailed link, saves a SKU, exports it and lists it', asyn
   const pdf = await readFile((await download.path())!);
   expect(pdf.subarray(0, 8).toString('latin1')).toBe('%PDF-1.6');
 
-  await expect(page.getByText('Saved to your SKUs.')).toBeVisible();
-  await expect(page.getByText('This account has used its free preview export.')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Export free preview files' })).toHaveCount(0);
+  await expect(page.getByText('Saved to My labels.')).toBeVisible();
+  await expect(page.getByText('This account has used its free preview.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Make the free preview' })).toHaveCount(0);
   const history = page.locator('ol.history > li');
   await expect(history).toHaveCount(1);
-  await expect(history.first()).toContainText(/rules \d+\.\d+\.\d+ ·\s+watermarked preview/);
+  await expect(history.first()).toContainText(/Free preview, rules version \d+\.\d+\.\d+/);
   await checkAxe(page);
 
-  await page.getByRole('link', { name: 'Your SKUs' }).first().click();
+  await page.getByRole('link', { name: 'My labels' }).click();
   const row = page.getByRole('row', { name: /Reserve Tawny/ });
   await expect(row).toContainText('Fortified wine');
   await expect(row).toContainText('Komms-Haus');
@@ -83,42 +91,45 @@ test('signs in with an emailed link, saves a SKU, exports it and lists it', asyn
 
   // Opening the SKU from the list brings its values and exports back.
   await row.getByRole('link', { name: 'Reserve Tawny' }).click();
-  await expect(page.getByLabel('Alcohol by volume')).toHaveValue('21.1');
-  await expect(page.getByLabel('Product', { exact: true })).toHaveValue('Reserve Tawny');
+  await expect(page.getByLabel('Drink', { exact: true })).toHaveValue('Reserve Tawny');
   await expect(page.getByLabel('Vintage or batch')).toHaveValue('Batch 8');
-  await expect(status(page)).toHaveText('Ready to export.');
+  await expect(checks(page)).toContainText('The statement is complete.');
   await expect(page.locator('ol.history > li')).toHaveCount(1);
-  await expect(page.getByText('Saved to your SKUs.')).toBeVisible();
+  await expect(page.getByText('Saved to My labels.')).toBeVisible();
 
-  // The header's Generator link starts a new, empty SKU.
-  await page.getByRole('link', { name: 'Generator' }).click();
+  await openStep(page, 'Drink');
+  await expect(page.getByLabel('Alcohol')).toHaveValue('21.1');
+
+  // The header's "New label" leaves the saved one for a new, empty label.
+  await page.getByRole('link', { name: 'New label' }).click();
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByLabel('Alcohol by volume')).toHaveValue('');
-  await expect(page.getByLabel('Product', { exact: true })).toHaveValue('');
-  await expect(page.getByRole('button', { name: 'Save SKU' })).toBeVisible();
+  await startLabel(page, 'Wine');
+  await expect(page.getByLabel('Alcohol')).toHaveValue('');
+  await openStep(page, 'Files');
+  await expect(page.getByLabel('Drink', { exact: true })).toHaveValue('');
+  await expect(page.getByRole('button', { name: 'Save label' })).toBeVisible();
 });
 
-test('keeps values entered before signing in, to save them as a SKU', async ({ page }) => {
+test('keeps values entered before signing in, to save them as a label', async ({ page }) => {
   await page.goto('/');
-  await expect(status(page)).not.toHaveText('Checking…');
   await enterFsanzExample(page);
   await page.getByLabel('Producer').fill('Château Lune');
-  await page.getByLabel('Product', { exact: true }).fill('Tawny');
-  await page.locator('section.export').getByRole('link', { name: 'Sign in' }).click();
+  await page.getByLabel('Drink', { exact: true }).fill('Tawny');
+  await page.locator('form.step').getByRole('link', { name: 'Sign in', exact: true }).click();
   await expect(page).toHaveURL(/\/sign-in$/);
   await checkAxe(page);
 
   await signIn(page, uniqueEmail());
-  await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByLabel('Alcohol by volume')).toHaveValue('21.1');
+  await expect(page).toHaveURL(/\/#files$/);
   await expect(page.getByLabel('Producer')).toHaveValue('Château Lune');
-  await expect(page.getByLabel('Product', { exact: true })).toHaveValue('Tawny');
-  await page.getByRole('button', { name: 'Save SKU' }).click();
-  await expect(page.getByText('Saved to your SKUs.')).toBeVisible();
+  await expect(page.getByLabel('Drink', { exact: true })).toHaveValue('Tawny');
+  await page.getByRole('button', { name: 'Save label' }).click();
+  await expect(page.getByText('Saved to My labels.')).toBeVisible();
 
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page.getByRole('link', { name: 'Sign in' }).first()).toBeVisible();
-  await expect(page.getByLabel('Product', { exact: true })).toHaveValue('');
+  await expect(page.getByRole('heading', { name: 'What are you labelling?' })).toBeVisible();
+  await expect(page).toHaveURL(/\/$/);
 });
 
 test('uses each sign-in link once', async ({ page }) => {
@@ -157,7 +168,7 @@ test('asks visitors who are signed out to sign in for SKUs', async ({ page }) =>
   await expect(page.getByRole('link', { name: 'Sign in' }).last()).toBeVisible();
   await expect(page.getByText(/to see your SKUs/)).toBeVisible();
   await page.goto('/?sku=missing');
-  await expect(page.getByRole('alert')).toContainText('Sign in to open this SKU.');
+  await expect(page.getByRole('alert')).toContainText('Sign in to open this label.');
 });
 
 test('deletes a SKU, then the account after its email address is typed', async ({ page }) => {
@@ -166,12 +177,12 @@ test('deletes a SKU, then the account after its email address is typed', async (
   await page.getByRole('link', { name: 'New SKU' }).click();
   await enterFsanzExample(page);
   await page.getByLabel('Producer').fill('Komms-Haus');
-  await page.getByLabel('Product', { exact: true }).fill('Short Run');
-  await page.getByRole('button', { name: 'Export free preview files' }).click();
+  await page.getByLabel('Drink', { exact: true }).fill('Short Run');
+  await page.getByRole('button', { name: 'Make the free preview' }).click();
   await expect(page.getByRole('heading', { name: 'Your preview files' })).toBeFocused();
   await expect(page.locator('ol.history > li')).toContainText(/Files kept until \d+ \w+ \d{4}\./);
 
-  await page.getByRole('link', { name: 'Your SKUs' }).first().click();
+  await page.getByRole('link', { name: 'My labels' }).click();
   const remove = page.getByRole('button', { name: 'Delete Short Run' });
   // Declined: nothing changes.
   page.once('dialog', (dialog) => {

@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { FREE_EXPORT_COOKIE, createApi, generatorConfig, resolveIssueDate } from '../src/index.ts';
+import {
+  FREE_EXPORT_COOKIE,
+  createApi,
+  generatorConfig,
+  generatorExample,
+  resolveIssueDate,
+} from '../src/index.ts';
 import { loadFsanzEnergyStatementRules } from '@energy-panel/rules';
 
 const rules = loadFsanzEnergyStatementRules();
@@ -217,6 +223,15 @@ describe('helpers', () => {
     expect(config.packageWords.default).toBe('package');
     expect(config.calculatorUrl).toMatch(/^https:\/\/www\.foodstandards\.gov\.au\//);
     expect(config.beverageTypes.map((t) => t.id)).toContain('wine');
+    expect(config.wording.title).toBe('ENERGY INFORMATION');
+    expect(config.wording.servingsPer).toContain('{package}');
+  });
+
+  it('draws the example of the first screen as an image', () => {
+    const example = generatorExample(rules);
+    expect(atob(example.png).slice(1, 4)).toBe('PNG');
+    expect(example.description).toContain('Servings per bottle: 7.5.');
+    expect(example.description).toContain('Serving size: 100 mL (1.1 standard drinks).');
   });
 
   it('answers unknown routes with JSON', async () => {

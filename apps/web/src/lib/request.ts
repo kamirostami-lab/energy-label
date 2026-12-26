@@ -4,6 +4,7 @@ import type {
   BeverageTypeId,
   ColourVariant,
   EnergyUnits,
+  Severity,
   StatementInputs,
   StatementOptions,
 } from '@energy-panel/panel';
@@ -30,6 +31,12 @@ export interface FormState {
   /** A listed package word, or "custom" to use packageWordCustom. */
   packageWord: string;
   packageWordCustom: string;
+}
+
+/** A message under a field: block stops the files, warning and note do not. */
+export interface Message {
+  message: string;
+  severity: Severity;
 }
 
 /** Empty text is null (not entered); anything unparseable is NaN, which the validator rejects. */

@@ -46,7 +46,13 @@ export const BEVERAGE_TYPES: readonly BeverageType[] = [
     standardisedAs: null,
   },
   { id: 'beer', label: 'Beer', servingsMl: [375, 330], packageWord: 'can', standardisedAs: 'beer' },
-  { id: 'cider', label: 'Cider', servingsMl: [330], packageWord: 'can', standardisedAs: 'cider' },
+  {
+    id: 'cider',
+    label: 'Cider',
+    servingsMl: [330],
+    packageWord: 'bottle',
+    standardisedAs: 'cider',
+  },
   {
     id: 'spirits',
     label: 'Spirits',
