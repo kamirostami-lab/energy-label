@@ -13,10 +13,9 @@
 
 <style>
   p {
-    margin-top: 7px;
-    font-size: 13px;
-    line-height: 1.45;
-    color: var(--ink);
+    margin-top: 8px;
+    font-size: 14px;
+    line-height: 1.4;
   }
   .block {
     font-weight: 600;

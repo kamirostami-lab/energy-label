@@ -1,8 +1,6 @@
 <script lang="ts">
   import { BEVERAGE_TYPES } from '@energy-panel/panel/settings';
-  import Vessel from '$lib/components/Vessel.svelte';
   import { api, shortDate, type Account, type SkuSummary } from '$lib/account';
-  import { DRINKS, vesselFor } from '$lib/drinks';
   import { session } from '$lib/session.svelte';
   import { volume } from '$lib/steps';
 
@@ -140,9 +138,6 @@
     }
   }
 
-  // All containers in the list are drawn at one scale.
-  const SPACE = { halfWidth: 46, height: 300 };
-
   /** "Komms-Haus. Fortified wine, 21.1%, 720 mL", as far as it has been entered. */
   function describe(sku: SkuSummary): string {
     const { abv, package_ml } = sku.inputs;
@@ -210,15 +205,7 @@
     {:else}
       <ul class="labels">
         {#each skus as sku (sku.id)}
-          {@const type = sku.beverageType ?? 'other'}
           <li>
-            <Vessel
-              kind={vesselFor(type, sku.options.package_word ?? '')}
-              drink={DRINKS[type]}
-              totalMl={sku.inputs.package_ml}
-              servingMl={sku.inputs.serving_ml}
-              space={SPACE}
-            />
             <div class="name">
               <h2>{sku.name}{sku.vintageOrBatch ? `, ${sku.vintageOrBatch}` : ''}</h2>
               <p>{describe(sku)}</p>
@@ -346,110 +333,99 @@
   .bar {
     display: flex;
     flex-wrap: wrap;
-    gap: 16px;
+    gap: 24px;
     align-items: flex-end;
     justify-content: space-between;
   }
   .empty {
-    margin: 30px 0 18px;
+    margin: 36px 0 22px;
   }
   .labels {
-    margin-top: 30px;
-    border-top: 2px solid var(--ink);
+    margin-top: 48px;
+    border-top: 1px solid var(--ink);
   }
   .labels li {
     display: grid;
-    grid-template-columns: 46px minmax(0, 3fr) minmax(0, 2fr) auto auto;
-    gap: 0 20px;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) auto auto;
+    gap: 0 24px;
     align-items: center;
-    padding: 12px 0;
-    border-bottom: 1px solid var(--line);
-  }
-  .labels :global(svg) {
-    width: 40px;
-    height: 58px;
+    padding: 18px 0;
+    border-bottom: 1px solid var(--ink);
   }
   .labels h2 {
-    font-size: 15.5px;
-    line-height: 1.4;
     overflow-wrap: anywhere;
   }
   .labels p {
-    font-size: 13.5px;
-    color: var(--muted);
+    margin-top: 4px;
+    font-size: 15px;
+    color: var(--mid);
   }
   .labels .state p:first-child {
-    font-weight: 500;
     color: var(--ink);
   }
   .labels .link {
     min-height: 44px;
-    font-size: 14px;
+    font-size: 15px;
   }
   .actions {
-    margin-top: 20px;
+    margin-top: 24px;
   }
   .saved {
-    margin-top: 12px;
+    margin-top: 14px;
     font-weight: 500;
-    color: var(--ok);
   }
   .actions .saved {
     margin-top: 0;
   }
   .account {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 420px));
-    gap: 44px 72px;
-    margin-top: 56px;
+    grid-template-columns: repeat(2, minmax(0, 480px));
+    gap: 56px 88px;
+    margin-top: 80px;
   }
   .account h2 {
-    padding-top: 12px;
-    border-top: 2px solid var(--ink);
-    font-size: 17px;
+    padding-top: 16px;
+    border-top: 1px solid var(--ink);
   }
   .quiet {
-    margin-top: 10px;
-    color: var(--muted);
+    margin-top: 12px;
+    color: var(--mid);
   }
   .account .hint {
-    margin-top: 12px;
+    margin-top: 14px;
   }
   .field .hint {
-    margin-top: 7px;
-  }
-  b {
-    font-weight: 600;
+    margin-top: 8px;
   }
   .danger {
-    border-color: var(--block);
     color: var(--block);
+    box-shadow: inset 0 0 0 1px var(--block);
   }
 
-  @media (max-width: 760px) {
-    .labels li {
-      grid-template-columns: 38px minmax(0, 1fr) auto;
-      gap: 2px 12px;
+  @media (max-width: 899px) {
+    .labels {
+      margin-top: 32px;
     }
-    .labels :global(svg) {
-      grid-row: 1 / 3;
-      width: 34px;
-      height: 52px;
+    .labels li {
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 6px 16px;
+      padding: 16px 0;
     }
     .labels .state {
       grid-row: 2;
-      grid-column: 2;
+      grid-column: 1;
     }
     .labels .secondary {
       grid-row: 1;
-      grid-column: 3;
+      grid-column: 2;
     }
     .labels .link {
       grid-row: 2;
-      grid-column: 3;
+      grid-column: 2;
     }
     .account {
       grid-template-columns: minmax(0, 1fr);
+      margin-top: 60px;
     }
   }
 </style>

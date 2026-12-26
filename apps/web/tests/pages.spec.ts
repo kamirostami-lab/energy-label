@@ -1,11 +1,11 @@
 // The pages beside the making of a label: what each line of the statement means, the prices, the
 // saved labels and sign-in, on a desktop and on a phone.
 import { expect, test } from '@playwright/test';
-import { checkAxe, nav } from './helpers';
+import { checkAxe, openPlace } from './helpers';
 
 test('explains the statement line by line and leads to making one', async ({ page }) => {
   await page.goto('/');
-  await nav(page, 'The standard').click();
+  await openPlace(page, 'The standard');
   await expect(page).toHaveURL(/\/standard$/);
   await expect(
     page.getByRole('heading', { name: 'What each line of the statement means' }),
@@ -16,7 +16,26 @@ test('explains the statement line by line and leads to making one', async ({ pag
   await expect(page.getByText(/Packaged from 13 August 2028/)).toBeVisible();
   await expect(page.getByText(/less than 100 cm² of surface/)).toBeVisible();
   await page.getByRole('link', { name: 'Make a label' }).click();
-  await expect(page.getByRole('heading', { name: 'What are you labelling?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^Your energy statement/ })).toBeVisible();
+});
+
+test('can be installed on a phone', async ({ page, request }) => {
+  await page.goto('/');
+  const href = await page.locator('link[rel="manifest"]').getAttribute('href');
+  const response = await request.get(href!);
+  expect(response.ok()).toBe(true);
+  const manifest = (await response.json()) as {
+    name: string;
+    display: string;
+    icons: Array<{ src: string; sizes: string }>;
+  };
+  expect(manifest).toMatchObject({ name: 'Energy Panel', display: 'standalone' });
+  expect(manifest.icons.map((icon) => icon.sizes)).toEqual(
+    expect.arrayContaining(['192x192', '512x512']),
+  );
+  for (const icon of manifest.icons) {
+    expect((await request.get(icon.src)).headers()['content-type']).toContain('image/png');
+  }
 });
 
 for (const [name, viewport] of [

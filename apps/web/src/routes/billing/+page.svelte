@@ -243,80 +243,82 @@
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     grid-template-rows: repeat(8, auto);
-    gap: 0 48px;
-    margin-top: 34px;
+    gap: 0 40px;
+    margin-top: 48px;
   }
   .offers li {
     display: grid;
     grid-row: span 8;
     grid-template-rows: subgrid;
-    border-top: 2px solid var(--ink);
+    border-top: 1px solid var(--ink);
   }
   .offers h2 {
-    padding-top: 14px;
+    padding-top: 16px;
+    font-family: var(--font);
     font-size: 16px;
+    font-weight: 600;
+    line-height: 1.4;
+    letter-spacing: 0;
   }
   .price {
-    padding: 2px 0 16px;
-    font-size: 27px;
-    font-weight: 600;
-    line-height: 1.25;
-    letter-spacing: -0.03em;
+    padding: 8px 0 28px;
+    font-family: var(--serif);
+    font-size: clamp(38px, 3.7vw, 52px);
+    line-height: 1.05;
+    letter-spacing: -0.02em;
   }
   .fact {
     padding: 12px 0;
     border-top: 1px solid var(--line);
-    font-size: 14.5px;
   }
   .action {
-    padding-top: 18px;
+    padding-top: 20px;
     border-top: 1px solid var(--line);
   }
+  .action .primary {
+    width: 100%;
+  }
   .terms {
-    margin-top: 24px;
-    font-size: 13.5px;
-    color: var(--muted);
+    margin-top: 32px;
+    color: var(--mid);
   }
   .head .terms {
-    margin-top: 2px;
-    font-size: 15px;
+    margin-top: 4px;
   }
   .current {
     font-weight: 600;
-    color: var(--ok);
   }
   section {
-    max-width: 420px;
-    margin-top: 48px;
+    max-width: 480px;
+    margin-top: 64px;
   }
   section h2 {
-    padding-top: 12px;
-    border-top: 2px solid var(--ink);
-    font-size: 17px;
+    padding-top: 16px;
+    border-top: 1px solid var(--ink);
   }
   section ul {
-    margin: 10px 0 16px;
+    margin: 14px 0 20px;
   }
   section li {
     padding: 3px 0;
   }
-  b {
-    font-weight: 600;
-  }
 
-  @media (max-width: 760px) {
+  @media (max-width: 899px) {
     .offers {
       grid-template-columns: minmax(0, 1fr);
       grid-template-rows: none;
-      gap: 34px;
+      gap: 44px;
+      margin-top: 32px;
     }
     .offers li {
       grid-row: auto;
       grid-template-rows: none;
     }
+    .price {
+      padding-bottom: 18px;
+    }
     .fact {
-      padding: 8px 0;
-      font-size: 14px;
+      padding: 9px 0;
     }
   }
 </style>
