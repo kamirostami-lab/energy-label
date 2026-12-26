@@ -57,7 +57,7 @@
     {@const drink = DRINKS[type.id]}
     <li>
       <a
-        href="/?drink={type.id}#drink"
+        href="/?drink={type.id}"
         style:background={drink.ground}
         onclick={(event) => choose(event, type.id)}
       >

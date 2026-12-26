@@ -143,7 +143,7 @@ test('opens the drink chosen before the page has loaded', async ({ page }) => {
   });
   await page.goto('/', { waitUntil: 'commit' });
   await drink(page, 'Spirits').click({ noWaitAfter: true });
-  await expect(page).toHaveURL(/drink=spirits#drink$/);
+  await expect(page).toHaveURL(/drink=spirits$/);
   release();
   await expect(heading(page, 'Tell us about the drink')).toBeVisible();
   await expect(page.getByRole('radio', { name: 'Spirits' })).toBeChecked();
