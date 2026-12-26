@@ -4,27 +4,40 @@
 //   GET  /api/auth/me        the signed-in account, or null for visitors
 //   POST /api/auth/sign-out  ends the session
 //   PATCH /api/account       organisation name and role
+//   POST /api/account/delete  deletes the account and everything stored for it
 // The link carries its token in the URL fragment, which never reaches a server or its logs, and
 // the confirm page posts it, so email scanners that open links cannot use them up. Only hashes
 // of tokens and session ids are stored. Logs never include email addresses.
 import type { Hono } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { z } from 'zod';
-import { SESSION_COOKIE, accountJson, currentAccount, type AppEnv, type Deps } from '../context.ts';
+import { syncSubscription } from '../billing/entitlements.ts';
+import { ENDED_STATUSES } from '../billing/products.ts';
+import {
+  SESSION_COOKIE,
+  accountJson,
+  currentAccount,
+  type AppContext,
+  type AppEnv,
+  type Deps,
+} from '../context.ts';
 import { randomToken, sha256Hex } from '../crypto.ts';
-import { isLocalhost, noStore, problem, readBody } from '../http.ts';
+import { isLocalhost, noStore, overLimit, problem, readBody } from '../http.ts';
 import { mailerFor, outbox, signInMessage } from '../mail.ts';
 import {
   ROLES,
   accountById,
   accountForEmail,
+  deleteAccount,
   deleteSession,
   recentLoginTokens,
   storeLoginToken,
   storeSession,
   updateAccount,
   useLoginToken,
+  type AccountRow,
 } from '../store.ts';
+import { stripeFor } from './billing.ts';
 
 const LINK_MINUTES = 15;
 const SESSION_DAYS = 30;
@@ -37,6 +50,8 @@ const accountSchema = z
   .object({ orgName: z.string().max(200).nullish(), role: z.string().max(20).optional() })
   .strict();
 
+const deleteSchema = z.object({ email: z.string().max(320) }).strict();
+
 /** Lower-cased; one @, a dot in the domain, no spaces. Delivery is the real check. */
 export function normaliseEmail(input: string): string | null {
   const email = input.trim().toLowerCase();
@@ -46,7 +61,37 @@ export function normaliseEmail(input: string): string | null {
 export function registerAuthRoutes(app: Hono<AppEnv>, deps: Deps) {
   const at = (offsetMs = 0) => new Date(deps.now().getTime() + offsetMs).toISOString();
 
+  const tooManySignIns = (c: AppContext) =>
+    problem(c, {
+      status: 429,
+      error: 'rate_limited',
+      message: 'Too many sign-in requests from this network. Try again in a minute.',
+    });
+
+  /**
+   * True while Stripe could still charge for a plan. Stripe is asked first: a plan bought in
+   * another tab may not have reached us by webhook yet. Throws when Stripe cannot say.
+   */
+  async function planWillRenew(c: AppContext, account: AccountRow): Promise<boolean> {
+    const stripe = stripeFor(c, deps);
+    const db = c.env?.DB;
+    if (!stripe || !db || !account.stripe_customer_id) {
+      return (
+        account.subscription_status !== null &&
+        !ENDED_STATUSES.includes(account.subscription_status) &&
+        account.subscription_cancel_at_period_end === 0
+      );
+    }
+    const live = (await stripe.subscriptions(account.stripe_customer_id)).filter(
+      (s) => !ENDED_STATUSES.includes(s.status),
+    );
+    const renewing = live.find((s) => !s.cancel_at_period_end);
+    if (renewing) await syncSubscription(renewing, { db, log: deps.log });
+    return renewing !== undefined;
+  }
+
   app.post('/auth/request', async (c) => {
+    if (await overLimit(c, c.env?.SIGN_IN_LIMIT)) return tooManySignIns(c);
     const read = await readBody(c, requestSchema);
     if (!read.ok) return problem(c, read.problem);
     const email = normaliseEmail(read.body.email);
@@ -96,6 +141,7 @@ export function registerAuthRoutes(app: Hono<AppEnv>, deps: Deps) {
   });
 
   app.post('/auth/verify', async (c) => {
+    if (await overLimit(c, c.env?.SIGN_IN_LIMIT)) return tooManySignIns(c);
     const read = await readBody(c, verifySchema);
     if (!read.ok) return problem(c, read.problem);
     const db = c.env?.DB;
@@ -184,6 +230,55 @@ export function registerAuthRoutes(app: Hono<AppEnv>, deps: Deps) {
     });
     const updated = await accountById(c.env.DB, account.id);
     return c.json({ account: accountJson(updated!, deps.now()) }, 200, noStore);
+  });
+
+  // Typing the address confirms it: nothing here can be brought back.
+  app.post('/account/delete', async (c) => {
+    const account = await currentAccount(c, deps);
+    const db = c.env?.DB;
+    if (!account || !db) {
+      return problem(c, {
+        status: 401,
+        error: 'signed_out',
+        message: 'Sign in to delete your account.',
+      });
+    }
+    const read = await readBody(c, deleteSchema);
+    if (!read.ok) return problem(c, read.problem);
+    if (normaliseEmail(read.body.email) !== account.email) {
+      return problem(
+        c,
+        {
+          status: 422,
+          error: 'email_mismatch',
+          message: 'Enter the email address of this account to confirm.',
+        },
+        { field: 'email' },
+      );
+    }
+    let renews: boolean;
+    try {
+      renews = await planWillRenew(c, account);
+    } catch (error) {
+      deps.log({ event: 'account_delete_check_failed', name: (error as Error).name });
+      return problem(c, {
+        status: 502,
+        error: 'billing_failed',
+        message:
+          'Your plan could not be checked with Stripe, so nothing was deleted. Try again in a minute.',
+      });
+    }
+    if (renews) {
+      return problem(c, {
+        status: 409,
+        error: 'plan_active',
+        message: 'Cancel your plan under Plans and billing first, so that it is not charged again.',
+      });
+    }
+    await deleteAccount(db, c.env?.EXPORTS, account);
+    deleteCookie(c, SESSION_COOKIE, { path: '/', secure: true });
+    deps.log({ event: 'account_deleted' });
+    return c.json({ ok: true }, 200, noStore);
   });
 
   // Local development and browser tests only: the outbox transport's messages for one address.

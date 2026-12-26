@@ -159,3 +159,54 @@ test('asks visitors who are signed out to sign in for SKUs', async ({ page }) =>
   await page.goto('/?sku=missing');
   await expect(page.getByRole('alert')).toContainText('Sign in to open this SKU.');
 });
+
+test('deletes a SKU, then the account after its email address is typed', async ({ page }) => {
+  const email = uniqueEmail();
+  await signIn(page, email);
+  await page.getByRole('link', { name: 'New SKU' }).click();
+  await enterFsanzExample(page);
+  await page.getByLabel('Producer').fill('Komms-Haus');
+  await page.getByLabel('Product', { exact: true }).fill('Short Run');
+  await page.getByRole('button', { name: 'Export free preview files' }).click();
+  await expect(page.getByRole('heading', { name: 'Your preview files' })).toBeFocused();
+  await expect(page.locator('ol.history > li')).toContainText(/Files kept until \d+ \w+ \d{4}\./);
+
+  await page.getByRole('link', { name: 'Your SKUs' }).first().click();
+  const remove = page.getByRole('button', { name: 'Delete Short Run' });
+  // Declined: nothing changes.
+  page.once('dialog', (dialog) => {
+    expect(dialog.message()).toBe(
+      'Delete Short Run with its export and its files? This cannot be undone.',
+    );
+    void dialog.dismiss();
+  });
+  await remove.click();
+  await expect(remove).toBeVisible();
+  page.once('dialog', (dialog) => void dialog.accept());
+  await remove.click();
+  await expect(page.getByText('Short Run was deleted.')).toBeVisible();
+  await expect(page.getByText('No SKUs yet.')).toBeVisible();
+
+  const confirmation = page.getByLabel('Email address of this account');
+  await confirmation.fill('someone@example.com');
+  await page.getByRole('button', { name: 'Delete my account' }).click();
+  await expect(page.getByRole('alert')).toHaveText(
+    'Enter the email address of this account to confirm.',
+  );
+  await expect(confirmation).toBeFocused();
+  await checkAxe(page);
+  await confirmation.fill(email);
+  await page.getByRole('button', { name: 'Delete my account' }).click();
+  await expect(
+    page.getByText('Your account and everything stored for it have been deleted.'),
+  ).toBeVisible();
+  await page.reload();
+  await expect(page.getByText(/to see your SKUs/)).toBeVisible();
+});
+
+test('shows a plain page for an address that does not exist', async ({ page }) => {
+  const response = await page.goto('/no-such-page');
+  expect(response!.status()).toBe(404);
+  await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
+  await checkAxe(page);
+});

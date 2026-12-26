@@ -10,6 +10,12 @@ export interface Env {
   EXPORTS?: R2Bucket;
   /** Per-IP limit on the visitors' free preview export (a Workers Rate Limiting binding). */
   FREE_EXPORT_LIMIT?: RateLimit;
+  /** Per-IP limit on sign-in requests: links asked for and links followed. */
+  SIGN_IN_LIMIT?: RateLimit;
+  /** Per-IP limit on the live preview, which renders an image on every change. */
+  PREVIEW_LIMIT?: RateLimit;
+  /** Per-account limit on exports, which render four files and store them. */
+  ACCOUNT_EXPORT_LIMIT?: RateLimit;
   /** Resend API key for sign-in emails (a Wrangler secret). */
   RESEND_API_KEY?: string;
   /** Sender for sign-in emails, e.g. "Energy Panel <sign-in@example.com>". */

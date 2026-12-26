@@ -375,6 +375,10 @@
           body,
           signal: controller.signal,
         });
+        if (res.status === 429) {
+          previewError = (await res.json()).message;
+          return;
+        }
         if (!res.ok) throw new Error(`preview ${res.status}`);
         const result = await res.json();
         statement = result.statement;
@@ -1293,11 +1297,16 @@
                 >output hash {item.outputHash.slice(0, 12)}…</span
               >
             </p>
-            <ul>
-              {#each item.files as file (file.kind)}
-                <li><a href={file.url} download={file.fileName}>{file.fileName}</a></li>
-              {/each}
-            </ul>
+            {#if item.files.length > 0}
+              <ul>
+                {#each item.files as file (file.kind)}
+                  <li><a href={file.url} download={file.fileName}>{file.fileName}</a></li>
+                {/each}
+              </ul>
+              <p class="hint">Files kept until {shortDate(item.filesKeptUntil)}.</p>
+            {:else}
+              <p class="hint">Files deleted after {shortDate(item.filesKeptUntil)}.</p>
+            {/if}
           </li>
         {/each}
       </ol>

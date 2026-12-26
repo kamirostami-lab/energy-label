@@ -69,6 +69,8 @@ export interface StoredExport {
   /** free (the watermarked preview), credit (a bought export) or subscription (a plan). */
   entitlement: 'free' | 'credit' | 'subscription';
   outputHash: string;
+  /** The files are deleted after this date and `files` is then empty; the record stays. */
+  filesKeptUntil: string;
   files: Array<{ kind: string; fileName: string; url: string }>;
 }
 

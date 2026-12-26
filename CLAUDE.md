@@ -16,7 +16,12 @@ responsible for compliance, and every screen must say so.
 | 5       | Stripe Checkout and Portal, webhooks, entitlements                                          | Done (see Billing) |
 | 6       | Printer profiles, subdomain routing, branding, job history                                  | Next               |
 | 7       | Checklist from `rules/anz-label-elements.json`, tick record, CSV export                     |                    |
-| 8       | Accessibility pass, error copy, rate limiting, logging, production deploy                   |                    |
+| 8       | Accessibility pass, error copy, rate limiting, logging, production deploy                   | Part (see below)   |
+
+Session 8's release work was started ahead of 6 and 7 (Kami, 26 December 2026), so that the
+generator can sell: deleting SKUs and accounts, the storage period of exported files, rate limits
+on sign-in, previews and exports, and an error page. Terms, privacy statement and the go-live
+settings remain (see Open items).
 
 **Rules status (1.1.0): all 25 rules verified.** Against the Code amendment (Gazette FSC 181,
 Amendment No. 241), FSANZ's compilation of the Code (April 2026), the FSANZ guidance of February
@@ -54,6 +59,7 @@ packages/panel/                     buildStatement(): compute, validate, lay out
   scripts/check-pdfs.ts             Poppler preflight of the exports (pnpm pdf:check)
 test/fixtures/                      golden inputs (*.json) and reviewed artwork (*.svg, *.pdf)
 apps/api/                           Hono API under /api; routes in src/routes (statement, auth, skus, billing)
+  src/retention.ts                  storage periods and the clean-up that applies them
   src/store.ts, export-files.ts     D1 queries (always scoped to the account); export rendering, hash, replay
   src/billing/                      products (lookup keys), Stripe client and signatures, entitlements, stand-in
   test/                             Vitest against a local D1 and R2 (wrangler getPlatformProxy)
@@ -214,6 +220,19 @@ loads the rules loader or the renderer.
   downloads of the list (`/api/skus.csv`) and of every export (`/api/exports.csv`). Text cells a
   spreadsheet would read as a formula are prefixed with an apostrophe. Checklist completion joins
   the list in session 7.
+- **Deleting** (`DELETE /api/skus/:id`, `POST /api/account/delete`): a SKU goes with its exports
+  and files; an account goes with everything stored for it, once its email address is typed. Files
+  are deleted before the rows, so a failure can be repeated and leaves no file without a record. An
+  account whose plan would still be charged is refused (Stripe is asked first); one cancelled at
+  the end of its period may go. Unused bought exports go with it. Stripe keeps its customer and
+  invoices. A Checkout page left open while the account is deleted can still be paid: its event
+  logs `stripe_unmatched`, and the payment needs refunding in Stripe.
+- **Storage period** (`src/retention.ts`): files of free previews are kept 90 days and print-ready
+  files seven years; the export record stays. The date is shown with each export and enforced when
+  a file is asked for (410). The clean-up deletes the files, old sign-in links, ended sessions and
+  old Stripe event ids. It follows an API request, at most hourly per Worker instance, because the
+  SvelteKit Worker has no scheduled handler; with no traffic nothing is removed until the next
+  request.
 - **Logs** carry event names and ids only: no email addresses and no input values.
 
 ## How billing works
@@ -285,8 +304,10 @@ Preview command    npx wrangler d1 migrations apply DB --remote --config wrangle
   097cc14 did. Migrations 0001 to 0003 were applied to both databases on 5 October 2026 through
   the Cloudflare API and recorded in `d1_migrations`; since then the deploy command carries the
   migrations step and the build token D1 Edit.
-- **Rate limiting**: the `ratelimits` binding `FREE_EXPORT_LIMIT` (namespace 1001) needs no setup
-  beyond the deploy.
+- **Rate limiting**: the `ratelimits` bindings need no setup beyond the deploy. A minute allows, per
+  IP address, 3 free exports (`FREE_EXPORT_LIMIT`), 10 sign-in requests (`SIGN_IN_LIMIT`: links
+  asked for and followed) and 240 previews (`PREVIEW_LIMIT`), and per account 20 exports
+  (`ACCOUNT_EXPORT_LIMIT`). Branch previews and localhost are not limited.
 - **Mail**: `RESEND_API_KEY` as a secret (dashboard or `wrangler secret put`). `MAIL_FROM` goes in
   `vars` in `wrangler.jsonc` once the sender is decided (D10), because a deploy replaces
   variables set only in the dashboard; the sending domain must be verified in Resend.
@@ -332,6 +353,7 @@ Defaults apply until Kami records otherwise.
 | D9  | Hosting                 | one Worker with static assets, not Pages (Kami, 30 Sep) | session 3 |
 | D10 | Sign-in email sender    | to be decided; sign-in shows "not available yet" (Kami) | go-live   |
 | D11 | Plans                   | unlimited exports; Printer plan from session 6 (Kami)   | session 5 |
+| D12 | Storage of files        | previews 90 days, print-ready seven years (default)     | go-live   |
 
 ## Open items
 
@@ -349,11 +371,11 @@ Defaults apply until Kami records otherwise.
   accountant: the GST rate applies to every checkout as configured. Stripe charges for each
   invoice it creates for a single export.
 - Print-ready exports follow the PDF/X-4 rules but claim nothing until D7 is decided.
-- Sign-in requests are limited per address (5 an hour) but not yet per IP; that and the other
-  rate limits belong to session 8. The free export has a per-IP burst limit (3 a minute), not a
-  daily one, and no Turnstile; with its files pixels only, it no longer protects paid exports.
-- Deleting a SKU or an account is not offered yet, and stored export files have no retention
-  period; both are needed before production.
+- The free export has a per-IP burst limit (3 a minute), not a daily one, and no Turnstile; with
+  its files pixels only, it no longer protects paid exports.
+- Terms of use and a privacy statement are not written; both are needed before selling, with the
+  seller's name, ABN and contact address. The privacy statement must give the storage periods in
+  `src/retention.ts`.
 - Beverage presets set the package word; "can" for beer and cider is a guess to confirm.
 - D7 needs a printing condition and a CMYK ICC profile licensed for embedding (printer profiles
   could supply their own from session 6). Once chosen, run an X-4 export through a preflight

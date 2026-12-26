@@ -1,6 +1,6 @@
 // D1 queries. Every query that reads an account's data takes the account id, so one account can
 // never reach another's SKUs or exports.
-import type { D1Database } from '@cloudflare/workers-types';
+import type { D1Database, R2Bucket } from '@cloudflare/workers-types';
 
 export type Role = 'producer' | 'printer' | 'designer';
 export const ROLES: readonly Role[] = ['producer', 'printer', 'designer'];
@@ -72,6 +72,8 @@ export interface ExportRow {
   created_at: string;
   /** free (the watermarked preview), credit (a bought export) or subscription. */
   entitlement: 'free' | 'credit' | 'subscription';
+  /** When its files were deleted at the end of their period (./retention.ts); null while kept. */
+  files_deleted_at: string | null;
 }
 
 export interface PurchaseRow {
@@ -129,6 +131,36 @@ export async function updateAccount(
   if (changes.role !== undefined) {
     await db.prepare('UPDATE accounts SET role = ? WHERE id = ?').bind(changes.role, id).run();
   }
+}
+
+/** Deletes every file under a prefix, a listing page (at most 1,000 keys, R2's limit) at a time. */
+async function deletePrefix(bucket: R2Bucket, prefix: string): Promise<void> {
+  for (;;) {
+    const page = await bucket.list({ prefix });
+    if (page.objects.length > 0) await bucket.delete(page.objects.map((o) => o.key));
+    if (!page.truncated) return;
+  }
+}
+
+/**
+ * Deletes an account with everything stored for it: files, SKUs, exports, sessions, purchases and
+ * sign-in links. The files go first, so a failure leaves records that can be deleted again rather
+ * than files nothing points to. Stripe keeps its own customer and invoice records.
+ */
+export async function deleteAccount(
+  db: D1Database,
+  bucket: R2Bucket | undefined,
+  account: Pick<AccountRow, 'id' | 'email'>,
+): Promise<void> {
+  if (bucket) await deletePrefix(bucket, `exports/${account.id}/`);
+  await db.batch([
+    db.prepare('DELETE FROM exports WHERE account_id = ?').bind(account.id),
+    db.prepare('DELETE FROM skus WHERE account_id = ?').bind(account.id),
+    db.prepare('DELETE FROM sessions WHERE account_id = ?').bind(account.id),
+    db.prepare('DELETE FROM purchases WHERE account_id = ?').bind(account.id),
+    db.prepare('DELETE FROM login_tokens WHERE email = ?').bind(account.email),
+    db.prepare('DELETE FROM accounts WHERE id = ?').bind(account.id),
+  ]);
 }
 
 // Billing
@@ -237,6 +269,10 @@ export async function recordStripeEvent(
     .run();
 }
 
+export async function deleteStripeEventsBefore(db: D1Database, before: string): Promise<void> {
+  await db.prepare('DELETE FROM stripe_events WHERE received_at < ?').bind(before).run();
+}
+
 // Sign-in links and sessions (hashes only)
 
 export async function storeLoginToken(
@@ -311,6 +347,18 @@ export const sessionAccount = (db: D1Database, idHash: string, now: string) =>
 
 export async function deleteSession(db: D1Database, idHash: string): Promise<void> {
   await db.prepare('DELETE FROM sessions WHERE id_hash = ?').bind(idHash).run();
+}
+
+/** Removes sign-in links made before `linksBefore` and sessions that have ended. */
+export async function deleteStaleSignIns(
+  db: D1Database,
+  linksBefore: string,
+  now: string,
+): Promise<void> {
+  await db.batch([
+    db.prepare('DELETE FROM login_tokens WHERE created_at < ?').bind(linksBefore),
+    db.prepare('DELETE FROM sessions WHERE expires_at < ?').bind(now),
+  ]);
 }
 
 // SKUs
@@ -388,7 +436,62 @@ export async function updateSku(
   return result.meta.changes === 1;
 }
 
+/** Deletes a SKU with its exports and their files. False when the account has no such SKU. */
+export async function deleteSku(
+  db: D1Database,
+  bucket: R2Bucket | undefined,
+  accountId: string,
+  id: string,
+): Promise<boolean> {
+  if (!(await skuById(db, accountId, id))) return false;
+  const keys = (await exportsForSku(db, accountId, id)).flatMap(storedKeys);
+  // Files first, as in deleteAccount; R2 takes at most 1,000 keys at once.
+  for (let i = 0; bucket && i < keys.length; i += 1000) {
+    await bucket.delete(keys.slice(i, i + 1000));
+  }
+  await db.batch([
+    db.prepare('DELETE FROM exports WHERE sku_id = ? AND account_id = ?').bind(id, accountId),
+    db.prepare('DELETE FROM skus WHERE id = ? AND account_id = ?').bind(id, accountId),
+  ]);
+  return true;
+}
+
 // Exports
+
+/** The storage keys of an export's files. */
+export const storedKeys = (row: ExportRow): string[] =>
+  [row.svg_key, row.pdf_key, row.pdf14_key, row.png_key, row.proof_key].filter(
+    (key): key is string => key !== null,
+  );
+
+/** Exports whose files are past their period and still stored, oldest first. */
+export async function exportsToEmpty(
+  db: D1Database,
+  previewsBefore: string,
+  printBefore: string,
+  limit: number,
+): Promise<ExportRow[]> {
+  const { results } = await db
+    .prepare(
+      'SELECT * FROM exports WHERE files_deleted_at IS NULL AND ((watermarked = 1 AND created_at <= ?) OR (watermarked = 0 AND created_at <= ?)) ORDER BY created_at LIMIT ?',
+    )
+    .bind(previewsBefore, printBefore, limit)
+    .all<ExportRow>();
+  return results;
+}
+
+export async function markFilesDeleted(
+  db: D1Database,
+  ids: readonly string[],
+  now: string,
+): Promise<void> {
+  await db
+    .prepare(
+      `UPDATE exports SET files_deleted_at = ? WHERE id IN (${ids.map(() => '?').join(', ')})`,
+    )
+    .bind(now, ...ids)
+    .run();
+}
 
 export async function exportsForSku(
   db: D1Database,

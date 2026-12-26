@@ -5,7 +5,7 @@ import type { z } from 'zod';
 export const noStore = { 'Cache-Control': 'no-store' } as const;
 
 export type Problem = {
-  status: 400 | 401 | 402 | 403 | 404 | 409 | 413 | 415 | 422 | 429 | 502 | 503;
+  status: 400 | 401 | 402 | 403 | 404 | 409 | 410 | 413 | 415 | 422 | 429 | 502 | 503;
   error: string;
   message: string;
 };
@@ -50,16 +50,17 @@ export const isLocalhost = (url: string) =>
   ['localhost', '127.0.0.1', '[::1]'].includes(new URL(url).hostname);
 
 /**
- * True when a per-IP rate limit refuses this request. Without the binding (tests, previews that
- * lack it), the client address, or on localhost, nothing is limited.
+ * True when a rate limit refuses this request: per IP address, or per `key` when one is given (an
+ * account). Without the binding (tests, previews that lack it), a key, or on localhost, nothing is
+ * limited.
  */
 export async function overLimit(
   c: Context,
   limiter: { limit(options: { key: string }): Promise<{ success: boolean }> } | undefined,
+  key: string | undefined = c.req.header('cf-connecting-ip'),
 ): Promise<boolean> {
-  const ip = c.req.header('cf-connecting-ip');
-  if (!limiter || !ip || isLocalhost(c.req.url)) return false;
-  return !(await limiter.limit({ key: ip })).success;
+  if (!limiter || !key || isLocalhost(c.req.url)) return false;
+  return !(await limiter.limit({ key })).success;
 }
 
 /** Rejects cross-site requests: a browser sends Origin with every POST. */

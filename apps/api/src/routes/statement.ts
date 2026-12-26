@@ -39,6 +39,13 @@ export function registerStatementRoutes(app: Hono<AppEnv>, deps: Deps) {
   const { rules } = deps;
 
   app.post('/preview', async (c) => {
+    if (await overLimit(c, c.env?.PREVIEW_LIMIT)) {
+      return problem(c, {
+        status: 429,
+        error: 'rate_limited',
+        message: 'The preview has been updated too often from this network. Wait a minute.',
+      });
+    }
     const read = await readBody(c, previewRequestSchema);
     if (!read.ok) return problem(c, read.problem);
     const { inputs, options, pxPerMm } = read.body;

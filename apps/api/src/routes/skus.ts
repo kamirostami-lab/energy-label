@@ -5,6 +5,7 @@
 //   GET  /api/exports.csv            every export with its inputs, rules version and output hash
 //   GET  /api/skus/:id               one SKU with its exports
 //   PUT  /api/skus/:id               update it
+//   DELETE /api/skus/:id             delete it with its exports and their files
 //   POST /api/skus/:id/exports       export it: files to R2, a record with the output hash
 //   GET  /api/exports/:id/files/:kind  download one file (svg, pdf, pdf14, png, proof)
 // An export is a watermarked preview (one free per account, decision D3; a PNG and a proof with
@@ -28,11 +29,13 @@ import {
   type ExportDetails,
   type FileKind,
 } from '../export-files.ts';
-import { noStore, problem, readBody, resolveIssueDate } from '../http.ts';
+import { noStore, overLimit, problem, readBody, resolveIssueDate } from '../http.ts';
+import { filesExpired, filesKeptUntil } from '../retention.ts';
 import { accountExportSchema, skuBodySchema, type SkuBody } from '../schema.ts';
 import {
   accountById,
   commitExport,
+  deleteSku,
   exportById,
   exportsForAccount,
   exportsForSku,
@@ -96,7 +99,8 @@ function skuJson(row: SkuRow) {
   };
 }
 
-function exportJson(row: ExportRow) {
+function exportJson(row: ExportRow, now: Date) {
+  const expired = filesExpired(row, now);
   return {
     id: row.id,
     skuId: row.sku_id,
@@ -106,7 +110,9 @@ function exportJson(row: ExportRow) {
     watermarked: row.watermarked === 1,
     entitlement: row.entitlement,
     outputHash: row.output_hash,
-    files: storedFiles(row).map(({ kind, key }) => ({
+    /** The files are deleted then; the record stays. */
+    filesKeptUntil: filesKeptUntil(row),
+    files: (expired ? [] : storedFiles(row)).map(({ kind, key }) => ({
       kind,
       fileName: key.split('/').pop(),
       url: `/api/exports/${row.id}/files/${kind}`,
@@ -366,7 +372,11 @@ export function registerSkuRoutes(app: Hono<AppEnv>, deps: Deps) {
     const row = await skuById(s.db, s.account.id, c.req.param('id'));
     if (!row) return problem(c, { status: 404, error: 'not_found', message: 'No such SKU.' });
     const exports = await exportsForSku(s.db, s.account.id, row.id);
-    return c.json({ sku: skuJson(row), exports: exports.map(exportJson) }, 200, noStore);
+    return c.json(
+      { sku: skuJson(row), exports: exports.map((e) => exportJson(e, deps.now())) },
+      200,
+      noStore,
+    );
   });
 
   app.put('/skus/:id', async (c) => {
@@ -390,9 +400,26 @@ export function registerSkuRoutes(app: Hono<AppEnv>, deps: Deps) {
     return c.json({ sku: skuJson(row!) }, 200, noStore);
   });
 
+  app.delete('/skus/:id', async (c) => {
+    const s = await signedIn(c);
+    if ('refused' in s) return s.refused;
+    if (!(await deleteSku(s.db, c.env?.EXPORTS, s.account.id, c.req.param('id')))) {
+      return problem(c, { status: 404, error: 'not_found', message: 'No such SKU.' });
+    }
+    deps.log({ event: 'sku_deleted' });
+    return c.json({ ok: true }, 200, noStore);
+  });
+
   app.post('/skus/:id/exports', async (c) => {
     const s = await signedIn(c);
     if ('refused' in s) return s.refused;
+    if (await overLimit(c, c.env?.ACCOUNT_EXPORT_LIMIT, s.account.id)) {
+      return problem(c, {
+        status: 429,
+        error: 'rate_limited',
+        message: 'Too many exports at once. Nothing was used. Try again in a minute.',
+      });
+    }
     const read = await readBody(c, accountExportSchema);
     if (!read.ok) return problem(c, read.problem);
     const sku = await skuById(s.db, s.account.id, c.req.param('id'));
@@ -494,6 +521,7 @@ export function registerSkuRoutes(app: Hono<AppEnv>, deps: Deps) {
         output_hash: await outputHash(files),
         created_at: at(),
         entitlement,
+        files_deleted_at: null,
       };
       rulesSha ??= sha256Hex(JSON.stringify(rules.file));
       const sha256 = await rulesSha;
@@ -503,7 +531,7 @@ export function registerSkuRoutes(app: Hono<AppEnv>, deps: Deps) {
         return entitlement === 'free' ? freeUsed() : unpaid();
       }
       deps.log({ event: 'account_export', exportId, files: files.length, edition, entitlement });
-      return c.json({ export: exportJson(row) }, 201, noStore);
+      return c.json({ export: exportJson(row, deps.now()) }, 201, noStore);
     } catch (error) {
       await removeStored();
       const refused = exportProblem(error);
@@ -517,6 +545,13 @@ export function registerSkuRoutes(app: Hono<AppEnv>, deps: Deps) {
     if ('refused' in s) return s.refused;
     const kind = c.req.param('kind') as FileKind;
     const row = await exportById(s.db, s.account.id, c.req.param('id'));
+    if (row && filesExpired(row, deps.now())) {
+      return problem(c, {
+        status: 410,
+        error: 'files_deleted',
+        message: 'The storage period of these files has ended. Export the SKU again for new ones.',
+      });
+    }
     const bucket = c.env?.EXPORTS;
     const key = row && FILE_KINDS.includes(kind) ? row[KEY_COLUMN[kind]] : null;
     if (!key || !bucket) {

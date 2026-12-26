@@ -36,6 +36,24 @@
       "namespace_id": "1001",
       "simple": { "limit": 3, "period": 60 },
     },
+    // Sign-in links asked for and followed, from one IP address.
+    {
+      "name": "SIGN_IN_LIMIT",
+      "namespace_id": "1002",
+      "simple": { "limit": 10, "period": 60 },
+    },
+    // The live preview (/api/preview), from one IP address: typing sends a few a second at most.
+    {
+      "name": "PREVIEW_LIMIT",
+      "namespace_id": "1003",
+      "simple": { "limit": 240, "period": 60 },
+    },
+    // Exports of one account.
+    {
+      "name": "ACCOUNT_EXPORT_LIMIT",
+      "namespace_id": "1004",
+      "simple": { "limit": 20, "period": 60 },
+    },
   ],
   // Worker Previews (branch builds) use their own database and bucket, never production data.
   "previews": {

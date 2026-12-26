@@ -5,4 +5,4 @@ import type { RequestHandler } from './$types';
 const api = createApi();
 
 export const fallback: RequestHandler = ({ request, platform }) =>
-  api.fetch(request, platform?.env);
+  api.fetch(request, platform?.env, platform?.ctx);

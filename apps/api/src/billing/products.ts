@@ -49,6 +49,9 @@ export const ON_SALE: readonly ProductId[] = ['export', 'producer'];
  */
 export const EXPORTING_STATUSES: readonly string[] = ['active', 'trialing', 'past_due'];
 
+/** Subscription statuses after which Stripe charges nothing more. */
+export const ENDED_STATUSES: readonly string[] = ['canceled', 'incomplete_expired'];
+
 export const productById = (id: string) => PRODUCTS.find((p) => p.id === id);
 export const productByLookupKey = (key: string | null | undefined) =>
   PRODUCTS.find((p) => p.lookupKey === key);
