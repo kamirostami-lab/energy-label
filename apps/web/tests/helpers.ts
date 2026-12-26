@@ -8,6 +8,8 @@ export const checks = (page: Page) =>
   page.getByRole('complementary', { name: 'Your label so far' }).getByRole('status');
 export const drink = (page: Page, name: string) =>
   page.getByRole('link', { name: new RegExp(`^${name}`) });
+export const nav = (page: Page, name: string) =>
+  page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name, exact: true });
 export const next = (page: Page) => page.getByRole('button', { name: /^Next:/ }).click();
 export const openStep = (page: Page, name: string) =>
   page.getByRole('navigation', { name: 'Steps' }).getByRole('link', { name }).click();
@@ -36,7 +38,7 @@ export async function signIn(page: Page, email: string) {
   await page.goto(link);
   await expect(page).toHaveURL(/\/sign-in\/confirm$/); // the token leaves the address bar
   await page.getByRole('button', { name: 'Finish signing in' }).click();
-  // Signed in once the page moves on, to the SKU list or the generator.
+  // Signed in once the page moves on, to the saved labels or the one being made.
   await expect(page).not.toHaveURL(/\/sign-in/);
 }
 

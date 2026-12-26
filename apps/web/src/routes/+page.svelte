@@ -871,7 +871,7 @@
     if (account?.printReady === 'credit') {
       return `${what}. Paid for: ${account.exportCredits} to use.`;
     }
-    if (billing && !billing.available) return `${what}. They open when payments are set up.`;
+    if (billing && !billing.available) return `${what}. Payments are not open yet.`;
     const plan = planProduct
       ? ` Or without limit on the Producer plan, ${priceLabel(planProduct)}.`
       : '';
@@ -1364,6 +1364,9 @@
   }
   h2 {
     font-size: 16px;
+  }
+  .ways ~ .hint {
+    margin-top: 14px;
   }
   .ways p {
     margin-top: 3px;

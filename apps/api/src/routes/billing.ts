@@ -163,7 +163,7 @@ export function registerBillingRoutes(app: Hono<AppEnv>, deps: Deps) {
     }
     const skuId = read.body.skuId;
     if (skuId && !(await skuById(db, account.id, skuId))) {
-      return problem(c, { status: 404, error: 'not_found', message: 'No such SKU.' });
+      return problem(c, { status: 404, error: 'not_found', message: 'No such label.' });
     }
     try {
       const customer =

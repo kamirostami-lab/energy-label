@@ -1,12 +1,9 @@
 // Payments in a real browser against the Stripe stand-in (the Worker runs with
 // STRIPE_TRANSPORT=fake): one export bought from the generator, the Producer plan bought on the
-// plans page, the billing portal, and axe-core on the plans page (Build Brief 01 sections 3 and 8).
+// plans page, the billing portal, and axe-core on the prices page (Build Brief 01 sections 3 and 8).
 import { expect, test, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import { checkAxe, enterFsanzExample, signIn, uniqueEmail } from './helpers';
-
-const nav = (page: Page, name: string) =>
-  page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name, exact: true });
+import { checkAxe, enterFsanzExample, nav, signIn, uniqueEmail } from './helpers';
 
 /** Signs in, names the organisation, and starts a new label. */
 async function producerAtGenerator(page: Page) {
@@ -14,7 +11,7 @@ async function producerAtGenerator(page: Page) {
   await page.getByLabel('Organisation name').fill('Komms-Haus');
   await page.getByRole('button', { name: 'Save account details' }).click();
   await expect(page.getByText('Account details saved.')).toBeVisible();
-  await page.getByRole('link', { name: 'New SKU' }).click();
+  await page.getByRole('main').getByRole('link', { name: 'New label' }).click();
   await enterFsanzExample(page);
 }
 
@@ -65,21 +62,21 @@ test('charges nothing when checkout is cancelled', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Buy for A$12' })).toBeVisible();
 });
 
-test('subscribes on the plans page, exports without limit, and cancels in the portal', async ({
+test('subscribes on the prices page, exports without limit, and cancels in the portal', async ({
   page,
 }) => {
   await signIn(page, uniqueEmail());
   await nav(page, 'Prices').click();
-  await expect(page.getByRole('heading', { name: 'Plans and billing' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Prices' })).toBeVisible();
   await expect(page.getByText('No plan.')).toBeVisible();
   await checkAxe(page);
 
-  await page.getByRole('button', { name: 'Subscribe: A$24 a month' }).click();
+  await page.getByRole('button', { name: 'Subscribe for A$24 a month' }).click();
   await expect(page.getByText('Producer plan: A$24.00 a month, GST included.')).toBeVisible();
   await page.getByRole('button', { name: 'Pay A$24.00 (test)' }).click();
   await expect(page).toHaveURL(/\/billing$/);
   await expect(page.getByText('Payment confirmed. Thank you.')).toBeVisible();
-  await expect(page.getByText(/unlimited print-ready exports\. Renews on/)).toBeVisible();
+  await expect(page.getByText(/with no limit\.\s+Renews on/)).toBeVisible();
   await expect(page.getByText('Your plan is active.')).toBeVisible();
   await checkAxe(page);
 
@@ -95,22 +92,23 @@ test('subscribes on the plans page, exports without limit, and cancels in the po
   await expect(page.locator('ol.history > li').first()).toContainText('Print-ready, on the plan');
 
   await nav(page, 'Prices').click();
-  await page.getByRole('button', { name: 'Manage billing and invoices' }).click();
+  await page.getByRole('button', { name: 'Manage plan and invoices' }).click();
   await expect(page.getByRole('heading', { name: 'Test billing portal' })).toBeVisible();
   await page.getByRole('button', { name: 'Cancel now' }).click();
   await expect(page.getByText('Subscription: canceled.')).toBeVisible();
   await page.getByRole('link', { name: 'Return to Energy Panel' }).click();
   await expect(page).toHaveURL(/\/billing$/);
   await expect(page.getByText('No plan.')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Subscribe: A$24 a month' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Subscribe for A$24 a month' })).toBeVisible();
 });
 
-test('shows visitors the plans, with a way to sign in', async ({ page }) => {
+test('shows visitors the prices, with a way to sign in', async ({ page }) => {
   await page.goto('/billing');
-  await expect(page.getByRole('heading', { name: 'One print-ready export' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Producer plan' })).toBeVisible();
-  await expect(page.locator('.price').nth(1)).toHaveText('A$24 a month GST included');
+  for (const name of ['Preview', 'One label', 'Producer plan']) {
+    await expect(page.getByRole('heading', { name })).toBeVisible();
+  }
+  await expect(page.locator('.price')).toHaveText(['Free', 'A$12', 'A$24 a month']);
+  await expect(page.getByText('include GST')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Sign in to buy' })).toHaveCount(2);
-  await expect(page.getByRole('heading', { name: 'Printer plan' })).toHaveCount(0);
   await checkAxe(page);
 });
