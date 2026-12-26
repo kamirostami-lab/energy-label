@@ -95,6 +95,11 @@ body {
   overflow-x: clip;
 }
 
+/* What lies behind the menu and the printed size keeps still. */
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
 h1,
 h2,
 h3,

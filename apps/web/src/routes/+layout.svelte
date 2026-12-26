@@ -155,6 +155,9 @@
     align-items: center;
     gap: 16px;
   }
+  header .account:not(:has(*)) {
+    display: none;
+  }
   .account .link {
     min-height: 44px;
     white-space: nowrap;
@@ -301,6 +304,9 @@
     }
     .open {
       display: grid;
+    }
+    dialog {
+      width: 100%;
     }
     .brand {
       font-size: 21px;

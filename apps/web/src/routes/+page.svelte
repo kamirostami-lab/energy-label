@@ -1162,7 +1162,7 @@
           <Choice name="colour" legend="Ink" options={inkOptions} bind:value={form.colour}>
             {inkHints[form.colour]}
           </Choice>
-          <Choice name="units" legend="Energy" options={unitOptions} bind:value={form.units} />
+          <Choice name="units" legend="Energy in" options={unitOptions} bind:value={form.units} />
           <Checks checks={checkList} error={previewError} />
           <div class="next">
             <button type="submit" class="primary">Go to the files <Arrow /></button>
@@ -1342,6 +1342,9 @@
   }
   .ask {
     padding-bottom: 40px;
+  }
+  .files .ask {
+    padding-top: 10px;
   }
   /* The red reaches the edges of the window, under the header. */
   .print h1,
@@ -1535,7 +1538,9 @@
     .print .next .secondary {
       min-height: 60px;
     }
+    /* The files have their own buttons above; these stay out of their way. */
     .files .next {
+      position: static;
       gap: 12px;
     }
   }

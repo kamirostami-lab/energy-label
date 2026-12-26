@@ -54,8 +54,10 @@
 </fieldset>
 
 <style>
+  /* A legend stands on the edge of its fieldset, so the space above it is a margin. */
   fieldset {
-    padding: 18px 0;
+    margin-top: 20px;
+    padding-bottom: 20px;
   }
   .options {
     display: flex;

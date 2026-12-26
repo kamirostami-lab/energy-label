@@ -59,7 +59,7 @@
   /** The largest the sheet can be, with its margins and crop marks. */
   const fit = $derived(
     Math.min(
-      (fieldWidth - 48) / (width + 4.8),
+      (fieldWidth - (narrow ? 48 : 128)) / (width + 4.8),
       narrow ? Number.POSITIVE_INFINITY : (fieldHeight - 190) / (height + 4.8),
     ),
   );
@@ -75,13 +75,13 @@
     return `${shown > screen.pxPerMm ? 'Enlarged here' : 'Reduced here'}. It prints at ${size}.`;
   });
 
-  // The image is asked for at the size it is shown, so it stays sharp when it is enlarged.
+  // The image is asked for at exactly the size it is shown, so it stays sharp.
   $effect(() => {
     if (step === 'numbers') {
       const wide = widthOf(form);
-      if (proofWidth > 0 && wide) pxPerMm = Math.ceil((proofWidth / wide) * 2) / 2;
+      if (proofWidth > 0 && wide) pxPerMm = proofWidth / wide;
     } else if (fieldWidth > 0) {
-      pxPerMm = Math.ceil(shown * 2) / 2;
+      pxPerMm = shown;
     }
   });
 </script>

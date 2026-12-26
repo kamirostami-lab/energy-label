@@ -142,7 +142,8 @@
   /* The first two stand at the left edge, the last two under their column. */
   .mark {
     position: absolute;
-    margin: -16px 0 0 -62px;
+    margin: -13px 0 0 -56px;
+    font-size: 24px;
     color: #fff;
   }
   .mark.below {
@@ -204,12 +205,12 @@
     .art {
       padding: 10px;
     }
-    .mark,
     .number {
       font-size: 24px;
     }
     .mark {
-      margin: -13px 0 0 -34px;
+      margin: -9px 0 0 -30px;
+      font-size: 18px;
     }
     .mark.below {
       transform: translateY(26px);

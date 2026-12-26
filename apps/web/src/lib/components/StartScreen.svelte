@@ -127,7 +127,7 @@
     letter-spacing: -0.022em;
   }
   figure {
-    --mm: min(1.02vw, 16px);
+    --mm: min(0.92vw, 15px);
     position: relative;
     grid-area: 1 / 2 / 3 / 3;
     display: grid;
