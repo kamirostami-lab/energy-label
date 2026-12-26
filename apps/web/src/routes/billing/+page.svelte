@@ -1,6 +1,8 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte';
   import {
+    LIST_PLAN_PRICE,
+    LIST_PRICE,
     api,
     openPortal,
     priceLabel,
@@ -31,9 +33,9 @@
     try {
       const res = await api<Billing>('billing');
       if (res.ok) billing = res.data;
-      else loadError = 'Plans could not be loaded. Reload the page to try again.';
+      else loadError = 'Prices could not be loaded. Reload the page to try again.';
     } catch {
-      loadError = 'Plans could not be loaded. Check your connection and reload the page.';
+      loadError = 'Prices could not be loaded. Check your connection and reload the page.';
     }
   }
 
@@ -80,191 +82,241 @@
   const status = (subscription: NonNullable<NonNullable<typeof account>['subscription']>) => {
     const end = subscription.currentPeriodEnd ? shortDate(subscription.currentPeriodEnd) : null;
     if (subscription.status === 'past_due') {
-      return 'The last payment did not go through. Update your card under Manage billing.';
+      return 'The last payment did not go through. Update your card under “Manage plan and invoices”.';
     }
     if (subscription.cancelAtPeriodEnd && end) return `Cancelled: it ends on ${end}.`;
     return end ? `Renews on ${end}.` : '';
   };
+
+  const forSale = (id: Product['id']) =>
+    billing?.available ? (billing.products.find((p) => p.id === id) ?? null) : null;
+  const one = $derived(forSale('export'));
+  const plan = $derived(forSale('producer'));
+  const buyLabels: Readonly<Record<string, string>> = $derived({
+    export: `Buy one label for ${one ? priceLabel(one) : LIST_PRICE}`,
+    producer: `Subscribe for ${plan ? priceLabel(plan) : LIST_PLAN_PRICE}`,
+  });
+  /** What each way includes, row by row, so that the three can be read across. */
+  const offers = $derived([
+    {
+      id: 'preview',
+      name: 'Preview',
+      price: 'Free',
+      facts: [
+        'An image marked “Preview”',
+        'A4 proof, marked “Preview”',
+        'One label',
+        'Files kept for 90 days with an account',
+        'No payment',
+      ],
+      product: null,
+    },
+    {
+      id: 'export',
+      name: 'One label',
+      price: one ? priceLabel(one) : LIST_PRICE,
+      facts: [
+        'SVG and two PDFs, ready to print',
+        'A4 proof',
+        'One label',
+        'Files kept for seven years',
+        'One payment',
+      ],
+      product: one,
+    },
+    {
+      id: 'producer',
+      name: 'Producer plan',
+      price: plan ? priceLabel(plan) : LIST_PLAN_PRICE,
+      facts: [
+        'SVG and two PDFs, ready to print',
+        'A4 proof',
+        'As many labels as you make',
+        'Files kept for seven years',
+        'Cancel at any time, to the end of the month paid for',
+      ],
+      product: plan,
+    },
+  ]);
 </script>
 
 <svelte:head>
-  <title>Plans and billing · Energy Panel</title>
+  <title>Prices · Energy Panel</title>
+  <meta
+    name="description"
+    content="Making and checking an energy statement is free. Print-ready files are A$12 for one label or A$24 a month without limit, including GST."
+  />
 </svelte:head>
 
 <main id="main" class="wrap">
-  <h1>Plans and billing</h1>
-  <p class="lead">
-    The generator and its live preview are free, and so is one watermarked preview export.
-    Print-ready files, without the watermark, are bought one export at a time or come with a plan.
-  </p>
+  <div class="head">
+    <h1>Prices</h1>
+    <p>Making and checking a statement is free. You pay for the files that go to print.</p>
+    <p class="terms">Prices are in Australian dollars and include GST.</p>
+  </div>
 
   {#if notice}
-    <p
-      class="msg {notice.kind === 'ok' ? 'ok' : 'note'}"
-      role="status"
-      tabindex="-1"
-      bind:this={noticeEl}
-    >
+    <p class="msg {notice.kind}" role="status" tabindex="-1" bind:this={noticeEl}>
       {notice.text}
       {#if unconfirmed !== undefined && !confirming}
-        <button type="button" class="link" onclick={() => confirm(unconfirmed ?? null)}
-          >Check again</button
-        >
+        <button type="button" class="link" onclick={() => confirm(unconfirmed ?? null)}>
+          Check again
+        </button>
       {/if}
     </p>
   {/if}
+  {#if loadError}
+    <p class="msg block" role="alert">{loadError}</p>
+  {:else if billing && !billing.available}
+    <p class="msg">Payments are not open yet. The free preview works now.</p>
+  {/if}
+
+  <ul class="offers">
+    {#each offers as offer (offer.id)}
+      <li>
+        <h2>{offer.name}</h2>
+        <p class="price">{offer.price}</p>
+        {#each offer.facts as fact (fact)}
+          <p class="fact">{fact}</p>
+        {/each}
+        <div class="action">
+          {#if offer.id === 'preview'}
+            <a class={one ? 'secondary' : 'primary'} href="/">Make a label</a>
+          {:else if !offer.product}
+            <span></span>
+          {:else if !account}
+            <a class="secondary" href="/sign-in">Sign in to buy</a>
+          {:else if offer.product.mode === 'subscription' && planActive}
+            <p class="current">Your plan is active.</p>
+          {:else if confirming}
+            <p>Confirming your payment…</p>
+          {:else}
+            <button
+              type="button"
+              class={offer.id === 'export' ? 'primary' : 'secondary'}
+              onclick={() => offer.product && buy(offer.product)}
+              disabled={busy !== null}
+            >
+              {busy === offer.id ? 'Opening checkout…' : buyLabels[offer.id]}
+            </button>
+          {/if}
+        </div>
+      </li>
+    {/each}
+  </ul>
+  {#if error}
+    <p class="msg block" role="alert">{error}</p>
+  {/if}
+  <p class="terms">Stripe handles the payments. Energy Panel never sees your card.</p>
 
   {#if account}
     <section aria-labelledby="yours-heading">
       <h2 id="yours-heading">Your account</h2>
-      <ul class="facts">
+      <ul>
         {#if planActive && account.subscription}
           <li>
-            <strong>{account.plan === 'printer' ? 'Printer plan' : 'Producer plan'}</strong>:
-            unlimited print-ready exports. {status(account.subscription)}
+            <b>{account.plan === 'printer' ? 'Printer plan' : 'Producer plan'}</b>, with no limit.
+            {status(account.subscription)}
           </li>
         {:else}
           <li>No plan.</li>
         {/if}
         {#if account.exportCredits > 0}
-          <li>
-            {account.exportCredits} print-ready {account.exportCredits === 1 ? 'export' : 'exports'}
-            to use.
-          </li>
+          <li>Labels paid for and not made yet: {account.exportCredits}.</li>
         {/if}
         <li>
-          {account.freeExportAvailable
-            ? 'One free watermarked preview export left.'
-            : 'Free watermarked preview export used.'}
+          {account.freeExportAvailable ? 'One free preview left.' : 'The free preview is used.'}
         </li>
       </ul>
       {#if account.billingAccount}
         <button type="button" class="secondary" onclick={manage} disabled={busy !== null}>
-          {busy === 'portal' ? 'Opening…' : 'Manage billing and invoices'}
+          {busy === 'portal' ? 'Opening…' : 'Manage plan and invoices'}
         </button>
-        <p class="hint">
-          Change or cancel the plan, update the card and download invoices, on Stripe.
-        </p>
+        <p class="hint">Change or cancel the plan, update the card and download invoices.</p>
       {/if}
     </section>
   {/if}
-
-  <section aria-labelledby="plans-heading">
-    <h2 id="plans-heading">Print-ready exports</h2>
-    {#if loadError}
-      <p class="msg block" role="alert">{loadError}</p>
-    {:else if billing === null}
-      <p>Loading…</p>
-    {:else if !billing.available}
-      <p>Payments are not available yet. Print-ready exports open when they are.</p>
-    {:else}
-      <ul class="products">
-        {#each billing.products as product (product.id)}
-          <li>
-            <h3>{product.name}</h3>
-            <p class="price">{priceLabel(product)} <span class="gst">GST included</span></p>
-            <p>{product.summary}</p>
-            {#if !account}
-              <p><a href="/sign-in">Sign in to buy</a></p>
-            {:else if product.mode === 'subscription' && planActive}
-              <p class="current">Your plan is active.</p>
-            {:else if confirming}
-              <p class="hint">Confirming your payment…</p>
-            {:else}
-              <button
-                type="button"
-                class="primary"
-                onclick={() => buy(product)}
-                disabled={busy !== null}
-              >
-                {busy === product.id
-                  ? 'Opening checkout…'
-                  : product.mode === 'subscription'
-                    ? `Subscribe: ${priceLabel(product)}`
-                    : `Buy one export: ${priceLabel(product)}`}
-              </button>
-            {/if}
-          </li>
-        {/each}
-      </ul>
-      <p class="hint">
-        Prices are in Australian dollars and include GST. Payments are handled by Stripe; Energy
-        Panel never sees card details. A plan can be cancelled at any time and runs to the end of
-        the month paid for.
-      </p>
-    {/if}
-    {#if error}
-      <p class="msg block" role="alert">{error}</p>
-    {/if}
-  </section>
 </main>
 
 <style>
-  .wrap {
-    max-width: 52rem;
-    margin: 0 auto;
-    padding: 1.5rem 1rem 0;
-  }
-  h1 {
-    font-size: 1.75rem;
-  }
-  h2 {
-    font-size: 1.25rem;
-  }
-  h3 {
-    font-size: 1.0625rem;
-    margin: 0 0 0.25rem;
-  }
-  section {
-    margin-bottom: 2rem;
-  }
-  .lead {
-    max-width: 44rem;
-  }
-  .facts {
-    padding-left: 1.25rem;
-    margin: 0 0 1rem;
-  }
-  .products {
-    list-style: none;
-    padding: 0;
-    margin: 0 0 1rem;
+  .offers {
     display: grid;
-    gap: 1rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(8, auto);
+    gap: 0 48px;
+    margin-top: 34px;
   }
-  @media (min-width: 40rem) {
-    .products {
-      grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
-    }
+  .offers li {
+    display: grid;
+    grid-row: span 8;
+    grid-template-rows: subgrid;
+    border-top: 2px solid var(--ink);
   }
-  .products li {
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    padding: 1rem;
-  }
-  .products p {
-    margin: 0 0 0.75rem;
+  .offers h2 {
+    padding-top: 14px;
+    font-size: 16px;
   }
   .price {
-    font-size: 1.25rem;
-    font-weight: 700;
+    padding: 2px 0 16px;
+    font-size: 27px;
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: -0.03em;
   }
-  .gst {
-    font-size: 0.875rem;
-    font-weight: 400;
+  .fact {
+    padding: 12px 0;
+    border-top: 1px solid var(--line);
+    font-size: 14.5px;
+  }
+  .action {
+    padding-top: 18px;
+    border-top: 1px solid var(--line);
+  }
+  .terms {
+    margin-top: 24px;
+    font-size: 13.5px;
     color: var(--muted);
   }
+  .head .terms {
+    margin-top: 2px;
+    font-size: 15px;
+  }
   .current {
+    font-weight: 600;
     color: var(--ok);
+  }
+  section {
+    max-width: 420px;
+    margin-top: 48px;
+  }
+  section h2 {
+    padding-top: 12px;
+    border-top: 2px solid var(--ink);
+    font-size: 17px;
+  }
+  section ul {
+    margin: 10px 0 16px;
+  }
+  section li {
+    padding: 3px 0;
+  }
+  b {
     font-weight: 600;
   }
-  button.link {
-    font: inherit;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: var(--accent);
-    text-decoration: underline;
-    cursor: pointer;
+
+  @media (max-width: 760px) {
+    .offers {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: none;
+      gap: 34px;
+    }
+    .offers li {
+      grid-row: auto;
+      grid-template-rows: none;
+    }
+    .fact {
+      padding: 8px 0;
+      font-size: 14px;
+    }
   }
 </style>

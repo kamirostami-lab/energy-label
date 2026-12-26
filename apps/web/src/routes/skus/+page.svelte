@@ -1,7 +1,10 @@
 <script lang="ts">
   import { BEVERAGE_TYPES } from '@energy-panel/panel/settings';
+  import Vessel from '$lib/components/Vessel.svelte';
   import { api, shortDate, type Account, type SkuSummary } from '$lib/account';
+  import { DRINKS, vesselFor } from '$lib/drinks';
   import { session } from '$lib/session.svelte';
+  import { volume } from '$lib/steps';
 
   let skus = $state<SkuSummary[] | null>(null);
   let loadError = $state<string | null>(null);
@@ -13,7 +16,7 @@
   let accountError = $state<{ field: string | null; message: string } | null>(null);
   let filledFor: string | null = null;
 
-  // Fill the account form once the session is known, and load the SKUs.
+  // Fill the account form once the session is known, and load the labels.
   $effect(() => {
     const account = session.account;
     if (!account || filledFor === account.id) return;
@@ -28,9 +31,9 @@
     try {
       const res = await api<{ skus: SkuSummary[] }>('skus');
       if (res.ok) skus = res.data.skus;
-      else loadError = 'Your SKUs could not be loaded. Reload the page to try again.';
+      else loadError = 'Your labels could not be loaded. Reload the page to try again.';
     } catch {
-      loadError = 'Your SKUs could not be loaded. Check your connection and reload the page.';
+      loadError = 'Your labels could not be loaded. Check your connection and reload the page.';
     }
   }
 
@@ -86,10 +89,10 @@
         skus = skus?.filter((s) => s.id !== sku.id) ?? null;
         skuMessage = `${sku.name} was deleted.`;
       } else {
-        skuError = res.data?.message ?? 'The SKU could not be deleted. Try again.';
+        skuError = res.data?.message ?? 'The label could not be deleted. Try again.';
       }
     } catch {
-      skuError = 'The SKU could not be deleted. Check your connection and try again.';
+      skuError = 'The label could not be deleted. Check your connection and try again.';
     } finally {
       deletingSku = null;
     }
@@ -137,8 +140,31 @@
     }
   }
 
-  const beverageLabel = (id: string | null) =>
-    BEVERAGE_TYPES.find((t) => t.id === id)?.label ?? '—';
+  // All containers in the list are drawn at one scale.
+  const SPACE = { halfWidth: 46, height: 300 };
+
+  /** "Komms-Haus. Fortified wine, 21.1%, 720 mL", as far as it has been entered. */
+  function describe(sku: SkuSummary): string {
+    const { abv, package_ml } = sku.inputs;
+    const facts = [
+      BEVERAGE_TYPES.find((t) => t.id === sku.beverageType)?.label,
+      typeof abv === 'number' && `${abv}%`,
+      typeof package_ml === 'number' && volume(package_ml),
+    ].filter(Boolean);
+    return [sku.producer, facts.join(', ')].filter(Boolean).join('. ');
+  }
+
+  function exported(sku: SkuSummary): string {
+    if (!sku.lastExport) return 'No files made yet';
+    const when = shortDate(sku.lastExport.createdAt);
+    return sku.exportCount === 1
+      ? `Exported ${when}`
+      : `Exported ${sku.exportCount} times, last ${when}`;
+  }
+
+  const deletion =
+    'This deletes your labels, your export records and all their files. It cannot be undone, so ' +
+    'download what you need first. Stripe keeps the invoices of your purchases.';
   const roles: Array<{ value: Account['role']; label: string }> = [
     { value: 'producer', label: 'Producer' },
     { value: 'printer', label: 'Printer (prepress)' },
@@ -147,253 +173,283 @@
 </script>
 
 <svelte:head>
-  <title>Your SKUs · Energy Panel</title>
+  <title>My labels · Energy Panel</title>
 </svelte:head>
 
 <main id="main" class="wrap">
-  <h1>Your SKUs</h1>
+  <div class="head bar">
+    <div>
+      <h1>My labels</h1>
+      <p>
+        Every label you have saved. Print-ready files are kept for seven years and previews for 90
+        days.
+      </p>
+    </div>
+    {#if session.account}
+      <a class="primary" href="/">New label</a>
+    {/if}
+  </div>
 
   {#if !session.checked}
-    <p>Loading…</p>
+    <p class="empty">Loading…</p>
   {:else if !session.account}
     {#if accountDeleted}
       <p class="msg ok" role="status">
         Your account and everything stored for it have been deleted.
       </p>
     {/if}
-    <p>
-      <a href="/sign-in">Sign in</a> to see your SKUs: each product’s values, and every export with the
-      rules version it used.
-    </p>
+    <p class="empty">Sign in to see your labels, with the files made for each one.</p>
+    <a class="primary" href="/sign-in">Sign in</a>
   {:else}
-    <section aria-labelledby="skus-heading">
-      <div class="bar">
-        <h2 id="skus-heading">Saved SKUs</h2>
-        <div class="actions">
-          <a href="/">New SKU</a>
-          {#if skus && skus.length > 0}
-            <a href="/api/skus.csv" download>Download the list (CSV)</a>
-          {/if}
-          {#if skus?.some((s) => s.exportCount > 0)}
-            <a href="/api/exports.csv" download>Download the export record (CSV)</a>
-          {/if}
-        </div>
-      </div>
-      {#if loadError}
-        <p class="msg block" role="alert">{loadError}</p>
-      {:else if skus === null}
-        <p>Loading…</p>
-      {:else if skus.length === 0}
-        <p>
-          No SKUs yet. Enter a product in the <a href="/">generator</a> and select
-          <strong>Save SKU</strong>.
-        </p>
-      {:else}
-        <div class="table">
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">Product</th>
-                <th scope="col">Producer</th>
-                <th scope="col">Beverage</th>
-                <th scope="col">Vintage or batch</th>
-                <th scope="col">Last export</th>
-                <th scope="col">Rules version</th>
-                <th scope="col" class="number">Exports</th>
-                <th scope="col">Updated</th>
-                <th scope="col"><span class="visually-hidden">Delete</span></th>
-              </tr>
-            </thead>
-            <tbody>
-              {#each skus as sku (sku.id)}
-                <tr>
-                  <th scope="row"><a href="/?sku={encodeURIComponent(sku.id)}">{sku.name}</a></th>
-                  <td>{sku.producer ?? '—'}</td>
-                  <td>{beverageLabel(sku.beverageType)}</td>
-                  <td>{sku.vintageOrBatch ?? '—'}</td>
-                  <td>{sku.lastExport ? shortDate(sku.lastExport.createdAt) : 'Not exported'}</td>
-                  <td>{sku.lastExport?.rulesVersion ?? '—'}</td>
-                  <td class="number">{sku.exportCount}</td>
-                  <td>{shortDate(sku.updatedAt)}</td>
-                  <td>
-                    <button
-                      type="button"
-                      class="delete"
-                      aria-label="Delete {sku.name}"
-                      onclick={() => deleteSku(sku)}
-                      disabled={deletingSku !== null}
-                    >
-                      {deletingSku === sku.id ? 'Deleting…' : 'Delete'}
-                    </button>
-                  </td>
-                </tr>
-              {/each}
-            </tbody>
-          </table>
-        </div>
-        <p class="hint">
-          Open a SKU to change its values, export it, or download the files of an earlier export.
-        </p>
-        <p class="hint">Each export shows the date until which its files are kept.</p>
-      {/if}
-      <p class="saved" role="status">{skuMessage}</p>
-      {#if skuError}
-        <p class="msg block" role="alert">{skuError}</p>
-      {/if}
-    </section>
-
-    <section aria-labelledby="account-heading">
-      <h2 id="account-heading">Account</h2>
-      <p>Signed in as <strong>{session.account.email}</strong>.</p>
-      <form novalidate onsubmit={saveAccount}>
-        <div class="field">
-          <label for="org-name">Organisation name</label>
-          <input
-            id="org-name"
-            type="text"
-            autocomplete="organization"
-            maxlength="80"
-            bind:value={orgName}
-            oninput={() => (saved = false)}
-            aria-invalid={accountError?.field === 'orgName'}
-            aria-describedby="org-name-hint"
-          />
-          <p class="hint" id="org-name-hint">Fills in the producer for new SKUs.</p>
-        </div>
-        <div class="field">
-          <label for="role">Role</label>
-          <select id="role" bind:value={role} onchange={() => (saved = false)}>
-            {#each roles as option (option.value)}
-              <option value={option.value}>{option.label}</option>
-            {/each}
-          </select>
-        </div>
-        <div class="actions">
-          <button type="submit" class="primary" disabled={saving}>
-            {saving ? 'Saving…' : 'Save account details'}
-          </button>
-          <p class="saved" role="status">{saved ? 'Account details saved.' : ''}</p>
-        </div>
-        {#if accountError}
-          <p class="msg block" role="alert">{accountError.message}</p>
-        {/if}
-      </form>
-      <p class="hint">
-        Print-ready exports, single or on a plan, and invoices: <a href="/billing"
-          >Plans and billing</a
-        >.
-      </p>
-    </section>
-
-    <section aria-labelledby="delete-heading">
-      <h2 id="delete-heading">Delete account</h2>
-      {#if planRenews}
-        <p>Cancel your plan under <a href="/billing">Plans and billing</a> first.</p>
-      {:else}
-        <p>
-          This deletes your SKUs, your export records and all their files. It cannot be undone, so
-          download what you need first. Stripe keeps the invoices of your purchases.
-        </p>
-        {#if session.account.exportCredits > 0}
-          <p class="msg warning">
-            Unused bought exports are deleted too: {session.account.exportCredits}.
-          </p>
-        {/if}
-        <form novalidate onsubmit={deleteAccount}>
-          <div class="field">
-            <label for="confirm-email">Email address of this account</label>
-            <input
-              id="confirm-email"
-              type="email"
-              autocomplete="off"
-              bind:value={confirmEmail}
-              bind:this={deleteField}
-              aria-invalid={deleteError !== null}
-              aria-describedby="confirm-email-hint"
+    {#if loadError}
+      <p class="msg block" role="alert">{loadError}</p>
+    {:else if skus === null}
+      <p class="empty">Loading…</p>
+    {:else if skus.length === 0}
+      <p class="empty">No labels yet. Make one, then select <b>Save label</b> in its last step.</p>
+    {:else}
+      <ul class="labels">
+        {#each skus as sku (sku.id)}
+          {@const type = sku.beverageType ?? 'other'}
+          <li>
+            <Vessel
+              kind={vesselFor(type, sku.options.package_word ?? '')}
+              drink={DRINKS[type]}
+              totalMl={sku.inputs.package_ml}
+              servingMl={sku.inputs.serving_ml}
+              space={SPACE}
             />
-            <p class="hint" id="confirm-email-hint">Type it to confirm.</p>
+            <div class="name">
+              <h2>{sku.name}{sku.vintageOrBatch ? `, ${sku.vintageOrBatch}` : ''}</h2>
+              <p>{describe(sku)}</p>
+            </div>
+            <div class="state">
+              <p>{exported(sku)}</p>
+              {#if sku.lastExport}
+                <p>Rules version {sku.lastExport.rulesVersion}</p>
+              {/if}
+            </div>
+            <a
+              class="secondary"
+              href="/?sku={encodeURIComponent(sku.id)}"
+              aria-label="Open {sku.name}"
+            >
+              Open
+            </a>
+            <button
+              type="button"
+              class="link"
+              aria-label="Delete {sku.name}"
+              onclick={() => deleteSku(sku)}
+              disabled={deletingSku !== null}
+            >
+              {deletingSku === sku.id ? 'Deleting…' : 'Delete'}
+            </button>
+          </li>
+        {/each}
+      </ul>
+      <div class="actions">
+        <a class="secondary" href="/api/skus.csv" download>Download the list (CSV)</a>
+        {#if skus.some((s) => s.exportCount > 0)}
+          <a class="secondary" href="/api/exports.csv" download>
+            Download the export record (CSV)
+          </a>
+        {/if}
+      </div>
+    {/if}
+    <p class="saved" role="status">{skuMessage}</p>
+    {#if skuError}
+      <p class="msg block" role="alert">{skuError}</p>
+    {/if}
+
+    <div class="account">
+      <section aria-labelledby="account-heading">
+        <h2 id="account-heading">Account</h2>
+        <p class="quiet">Signed in as <b>{session.account.email}</b>.</p>
+        <form novalidate onsubmit={saveAccount}>
+          <div class="field">
+            <label for="org-name">Organisation name</label>
+            <input
+              id="org-name"
+              type="text"
+              autocomplete="organization"
+              maxlength="80"
+              bind:value={orgName}
+              oninput={() => (saved = false)}
+              aria-invalid={accountError?.field === 'orgName'}
+              aria-describedby="org-name-hint"
+            />
+            <p class="hint" id="org-name-hint">Fills in the producer of new labels.</p>
           </div>
-          {#if deleteError}
-            <p class="msg block" role="alert">{deleteError}</p>
+          <div class="field">
+            <label for="role">Role</label>
+            <select id="role" bind:value={role} onchange={() => (saved = false)}>
+              {#each roles as option (option.value)}
+                <option value={option.value}>{option.label}</option>
+              {/each}
+            </select>
+          </div>
+          <div class="actions">
+            <button type="submit" class="secondary" disabled={saving}>
+              {saving ? 'Saving…' : 'Save account details'}
+            </button>
+            <p class="saved" role="status">{saved ? 'Account details saved.' : ''}</p>
+          </div>
+          {#if accountError}
+            <p class="msg block" role="alert">{accountError.message}</p>
           {/if}
-          <button type="submit" class="secondary danger" disabled={deletingAccount}>
-            {deletingAccount ? 'Deleting…' : 'Delete my account'}
-          </button>
         </form>
-      {/if}
-    </section>
+        <p class="hint">Your plan and invoices are under <a href="/billing">Prices</a>.</p>
+      </section>
+
+      <section aria-labelledby="delete-heading">
+        <h2 id="delete-heading">Delete the account</h2>
+        {#if planRenews}
+          <p class="quiet">Cancel your plan under <a href="/billing">Prices</a> first.</p>
+        {:else}
+          <p class="quiet">{deletion}</p>
+          {#if session.account.exportCredits > 0}
+            <p class="msg warning">
+              Files paid for and not made yet are lost too: {session.account.exportCredits}.
+            </p>
+          {/if}
+          <form novalidate onsubmit={deleteAccount}>
+            <div class="field">
+              <label for="confirm-email">Email address of this account</label>
+              <input
+                id="confirm-email"
+                type="email"
+                autocomplete="off"
+                bind:value={confirmEmail}
+                bind:this={deleteField}
+                aria-invalid={deleteError !== null}
+                aria-describedby="confirm-email-hint"
+              />
+              <p class="hint" id="confirm-email-hint">Type it to confirm.</p>
+            </div>
+            {#if deleteError}
+              <p class="msg block" role="alert">{deleteError}</p>
+            {/if}
+            <div class="actions">
+              <button type="submit" class="secondary danger" disabled={deletingAccount}>
+                {deletingAccount ? 'Deleting…' : 'Delete my account'}
+              </button>
+            </div>
+          </form>
+        {/if}
+      </section>
+    </div>
   {/if}
 </main>
 
 <style>
-  .wrap {
-    max-width: 78rem;
-    margin: 0 auto;
-    padding: 1.5rem 1rem 0;
-  }
-  h1 {
-    font-size: 1.75rem;
-  }
-  h2 {
-    font-size: 1.25rem;
-  }
-  section {
-    margin-bottom: 2.25rem;
-  }
   .bar {
     display: flex;
     flex-wrap: wrap;
-    align-items: baseline;
+    gap: 16px;
+    align-items: flex-end;
     justify-content: space-between;
-    gap: 0.5rem 1.5rem;
-    margin-bottom: 0.75rem;
   }
-  .bar h2 {
-    margin: 0;
+  .empty {
+    margin: 30px 0 18px;
   }
-  .table {
-    overflow-x: auto;
+  .labels {
+    margin-top: 30px;
+    border-top: 2px solid var(--ink);
   }
-  table {
-    border-collapse: collapse;
-    width: 100%;
-    min-width: 44rem;
-  }
-  th,
-  td {
-    text-align: left;
-    padding: 0.5rem 0.75rem 0.5rem 0;
+  .labels li {
+    display: grid;
+    grid-template-columns: 46px minmax(0, 3fr) minmax(0, 2fr) auto auto;
+    gap: 0 20px;
+    align-items: center;
+    padding: 12px 0;
     border-bottom: 1px solid var(--line);
-    vertical-align: top;
   }
-  thead th {
-    font-size: 0.875rem;
+  .labels :global(svg) {
+    width: 40px;
+    height: 58px;
+  }
+  .labels h2 {
+    font-size: 15.5px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+  .labels p {
+    font-size: 13.5px;
     color: var(--muted);
-    font-weight: 600;
   }
-  tbody th {
-    font-weight: 600;
+  .labels .state p:first-child {
+    font-weight: 500;
+    color: var(--ink);
   }
-  .number {
-    text-align: right;
+  .labels .link {
+    min-height: 44px;
+    font-size: 14px;
+  }
+  .actions {
+    margin-top: 20px;
   }
   .saved {
-    margin: 0;
+    margin-top: 12px;
+    font-weight: 500;
     color: var(--ok);
+  }
+  .actions .saved {
+    margin-top: 0;
+  }
+  .account {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 420px));
+    gap: 44px 72px;
+    margin-top: 56px;
+  }
+  .account h2 {
+    padding-top: 12px;
+    border-top: 2px solid var(--ink);
+    font-size: 17px;
+  }
+  .quiet {
+    margin-top: 10px;
+    color: var(--muted);
+  }
+  .account .hint {
+    margin-top: 12px;
+  }
+  .field .hint {
+    margin-top: 7px;
+  }
+  b {
     font-weight: 600;
   }
-  button.delete {
-    font: inherit;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: var(--block);
-    text-decoration: underline;
-    cursor: pointer;
-  }
-  button.danger {
-    margin-top: 0.75rem;
+  .danger {
     border-color: var(--block);
     color: var(--block);
+  }
+
+  @media (max-width: 760px) {
+    .labels li {
+      grid-template-columns: 38px minmax(0, 1fr) auto;
+      gap: 2px 12px;
+    }
+    .labels :global(svg) {
+      grid-row: 1 / 3;
+      width: 34px;
+      height: 52px;
+    }
+    .labels .state {
+      grid-row: 2;
+      grid-column: 2;
+    }
+    .labels .secondary {
+      grid-row: 1;
+      grid-column: 3;
+    }
+    .labels .link {
+      grid-row: 2;
+      grid-column: 3;
+    }
+    .account {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 </style>

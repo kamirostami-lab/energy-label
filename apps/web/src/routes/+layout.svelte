@@ -29,6 +29,7 @@
   const places = [
     { href: '/', label: 'New label', icon: 'M11 4v14M4 11h14' },
     { href: '/skus', label: 'My labels', icon: 'M4 5.5h14M4 11h14M4 16.5h14' },
+    { href: '/standard', label: 'The standard', icon: 'M3.5 5h15v12h-15zM3.5 9.5h15M3.5 13.5h15' },
     { href: '/billing', label: 'Prices', icon: 'M3.5 6h15v10h-15zM11 8.8v4.4' },
   ];
   const current = (path: string) => (page.url.pathname === path ? 'page' : undefined);

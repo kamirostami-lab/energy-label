@@ -99,6 +99,16 @@ export function shortDate(iso: string): string {
   });
 }
 
+/** "13 August 2028", for a date without a time. */
+export function longDate(day: string): string {
+  return new Date(`${day}T00:00:00Z`).toLocaleDateString('en-AU', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+}
+
 /** "A$12", or "A$12.50" when there are cents. */
 export function money(amount: number, currency: string): string {
   const value = amount % 100 === 0 ? String(amount / 100) : (amount / 100).toFixed(2);
@@ -111,6 +121,7 @@ export const priceLabel = (product: Product) =>
 
 /** What one label's files cost (decision D2), shown until Stripe's own price has been read. */
 export const LIST_PRICE = 'A$12';
+export const LIST_PLAN_PRICE = 'A$24 a month';
 
 /** Sends the browser to Stripe Checkout; resolves with the refusal's message if there is one. */
 export async function startCheckout(product: Product['id'], skuId?: string): Promise<string> {

@@ -1002,7 +1002,7 @@
                 onblur={touch('package_surface_area_cm2')}
                 messages={shown('package_surface_area_cm2')}
               >
-                A package with less than 100 cm² of surface can go without it.
+                With less than {config.smallPackageCm2} cm² of surface a package can go without it.
               </Field>
             </details>
             <div class="next">

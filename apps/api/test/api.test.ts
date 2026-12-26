@@ -232,6 +232,13 @@ describe('helpers', () => {
     expect(atob(example.png).slice(1, 4)).toBe('PNG');
     expect(example.description).toContain('Servings per bottle: 7.5.');
     expect(example.description).toContain('Serving size: 100 mL (1.1 standard drinks).');
+    // Two lines at the left edge, then two values side by side in the last row.
+    expect(example.values).toHaveLength(4);
+    const [servings, size, perServing, per100ml] = example.values;
+    expect(servings!.x).toBe(size!.x);
+    expect(servings!.y).toBeLessThan(size!.y);
+    expect(perServing!.y).toBe(per100ml!.y);
+    expect(perServing!.x).toBeLessThan(per100ml!.x);
   });
 
   it('answers unknown routes with JSON', async () => {

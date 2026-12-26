@@ -61,26 +61,37 @@
     </button>
     {#if error}
       <p class="msg block" role="alert">{error}</p>
-      <p><a href="/sign-in">Ask for a new sign-in link</a></p>
+      <a class="secondary" href="/sign-in">Ask for a new sign-in link</a>
     {/if}
   {:else if session.account}
-    <p>
-      You are signed in as <strong>{session.account.email}</strong>. Go to
-      <a href="/skus">your SKUs</a>.
-    </p>
+    <p>You are signed in as <b>{session.account.email}</b>.</p>
+    <a class="primary" href="/skus">My labels</a>
   {:else}
-    <p>This page needs the link from your sign-in email, and each link works only once.</p>
-    <p><a href="/sign-in">Ask for a new sign-in link</a></p>
+    <p>This page needs the link from your sign-in email. Each link works once.</p>
+    <a class="primary" href="/sign-in">Ask for a new sign-in link</a>
   {/if}
 </main>
 
 <style>
-  .wrap {
-    max-width: 40rem;
-    margin: 0 auto;
-    padding: 1.5rem 1rem 0;
+  main {
+    display: grid;
+    gap: 14px;
+    justify-items: start;
+    padding-top: 40px;
   }
   h1 {
-    font-size: 1.75rem;
+    font-size: 32px;
+  }
+  p {
+    color: var(--muted);
+  }
+  b {
+    font-weight: 600;
+    color: var(--ink);
+    overflow-wrap: anywhere;
+  }
+  .msg.block {
+    margin-top: 0;
+    color: var(--block);
   }
 </style>

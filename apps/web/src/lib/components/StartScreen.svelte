@@ -2,6 +2,7 @@
 <script lang="ts">
   import type { GeneratorConfig, GeneratorExample } from '@energy-panel/api/config';
   import type { BeverageTypeId } from '@energy-panel/panel';
+  import { longDate } from '$lib/account';
   import { DRINKS, vesselFor } from '$lib/drinks';
   import Arrow from './Arrow.svelte';
   import Vessel from './Vessel.svelte';
@@ -20,12 +21,7 @@
   // All six are drawn at one scale.
   const SPACE = { halfWidth: 56, height: 300 };
   const intro = $derived.by(() => {
-    const from = new Date(`${config.complianceDate}T00:00:00Z`).toLocaleDateString('en-AU', {
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-      timeZone: 'UTC',
-    });
+    const from = longDate(config.complianceDate);
     return (
       `Alcoholic drinks packaged from ${from} must carry this statement in Australia and New Zealand. ` +
       'Enter three numbers about your drink. Energy Panel draws the statement in the format the ' +
