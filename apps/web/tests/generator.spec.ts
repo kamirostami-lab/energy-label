@@ -137,7 +137,7 @@ test('opens the drink chosen before the page has loaded', async ({ page }) => {
   // Hold the page's scripts until the drink has been chosen, as on a slow connection.
   let release!: () => void;
   const scripts = new Promise<void>((resolve) => (release = resolve));
-  await page.route('**/_app/immutable/**', async (route) => {
+  await page.route('**/_app/immutable/**/*.js', async (route) => {
     await scripts;
     await route.continue();
   });
@@ -320,7 +320,7 @@ for (const [name, viewport] of [
     await next(page);
     await page.getByText('Does this label need the statement?').click();
     await check();
-    await page.getByLabel('Volume').fill('330');
+    await page.getByLabel('Volume').fill('330'); // less than the usual 375 mL serving
     await page.getByRole('radio', { name: 'Yes' }).check();
     await next(page);
     await page.getByLabel('Average energy').fill('80');
