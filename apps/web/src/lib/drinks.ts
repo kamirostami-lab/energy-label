@@ -28,7 +28,7 @@ export const DRINKS: Readonly<Record<BeverageTypeId, Drink>> = {
     ground: '#faeaed',
     onBand: '#ffffff',
     bottle: 'wine',
-    usual: { ml: 750, serving: 100, line: '7.5 servings of 100 mL' },
+    usual: { ml: 750, serving: 100, line: '7.5 servings of 100\u00a0mL' },
     example: { abv: '13.5', ml: '750', kj: '330', serving: '100', name: 'Shiraz' },
   },
   fortified_wine: {
@@ -38,7 +38,7 @@ export const DRINKS: Readonly<Record<BeverageTypeId, Drink>> = {
     ground: '#f3eaf5',
     onBand: '#ffffff',
     bottle: 'fortified',
-    usual: { ml: 750, serving: 60, line: '12.5 servings of 60 mL' },
+    usual: { ml: 750, serving: 60, line: '12.5 servings of 60\u00a0mL' },
     example: { abv: '18.5', ml: '750', kj: '610', serving: '60', name: 'Tawny' },
   },
   beer: {
@@ -48,7 +48,7 @@ export const DRINKS: Readonly<Record<BeverageTypeId, Drink>> = {
     ground: '#fff4da',
     onBand: DARK,
     bottle: 'longneck',
-    usual: { ml: 375, serving: 375, line: '1 serving of 375 mL' },
+    usual: { ml: 375, serving: 375, line: '1 serving of 375\u00a0mL' },
     example: { abv: '4.6', ml: '375', kj: '151', serving: '375', name: 'Pale ale' },
   },
   cider: {
@@ -58,7 +58,7 @@ export const DRINKS: Readonly<Record<BeverageTypeId, Drink>> = {
     ground: '#f0f6e1',
     onBand: DARK,
     bottle: 'longneck',
-    usual: { ml: 330, serving: 330, line: '1 serving of 330 mL' },
+    usual: { ml: 330, serving: 330, line: '1 serving of 330\u00a0mL' },
     example: { abv: '4.5', ml: '330', kj: '196', serving: '330', name: 'Dry cider' },
   },
   spirits: {
@@ -68,7 +68,7 @@ export const DRINKS: Readonly<Record<BeverageTypeId, Drink>> = {
     ground: '#e4f1fa',
     onBand: DARK,
     bottle: 'spirit',
-    usual: { ml: 700, serving: 30, line: '23.3 servings of 30 mL' },
+    usual: { ml: 700, serving: 30, line: '23.3 servings of 30\u00a0mL' },
     example: { abv: '40', ml: '700', kj: '920', serving: '30', name: 'Dry gin' },
   },
   other: {
