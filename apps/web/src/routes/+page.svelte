@@ -873,7 +873,7 @@
     if (account?.printReady === 'credit') {
       return `${what}. Paid for: ${account.exportCredits} to use.`;
     }
-    if (billing && !billing.available) return `${what}. They open when payments are set up.`;
+    if (billing && !billing.available) return `${what}. Payments are not open yet.`;
     const plan = planProduct
       ? ` Or without limit on the Producer plan, ${priceLabel(planProduct)}.`
       : '';
@@ -1022,7 +1022,7 @@
                 onblur={touch('package_surface_area_cm2')}
                 messages={shown('package_surface_area_cm2')}
               >
-                A package with less than 100 cm² of surface can go without it.
+                With less than {config.smallPackageCm2} cm² of surface a package can go without it.
               </Field>
             </details>
             <div class="next">
@@ -1366,6 +1366,9 @@
   }
   h2 {
     font-size: 16px;
+  }
+  .ways ~ .hint {
+    margin-top: 14px;
   }
   .ways p {
     margin-top: 3px;

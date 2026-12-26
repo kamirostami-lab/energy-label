@@ -184,6 +184,9 @@ The interface follows the design brief of 27 December 2026 (decision D13).
   buttons stand at the bottom where the navigation otherwise is.
 - **Words**: a SKU is called a label on screen. Servings per package and Cal are worked out, never
   asked for; a label saved with typed ones says so and offers the calculated figures.
+- **The standard** (`/standard`) explains the statement line by line from the rules file, on the same
+  example image as the first screen. **Prices** (`/billing`) reads Stripe's prices and shows the
+  listed ones (D2) until they are set up.
 - **Typeface**: Host Grotesk, served from `static/fonts` (the policy in `svelte.config.js` allows no
   other origin). The statement itself keeps IBM Plex Sans (D4).
 
@@ -244,7 +247,7 @@ loads the rules loader or the renderer.
   paid for (see billing). What pays is checked first and spent only in the D1 batch that writes
   the row (`commitExport`), so a failed export costs nothing, two at once cannot both use the last
   credit, and the files of an export that was not recorded are deleted.
-- **SKU list** (`/skus`, brief section 8): each SKU's last export date and rules version, with CSV
+- **SKU list** (`/skus`, "My labels" on screen): each SKU's last export date and rules version, with CSV
   downloads of the list (`/api/skus.csv`) and of every export (`/api/exports.csv`). Text cells a
   spreadsheet would read as a formula are prefixed with an apostrophe. Checklist completion joins
   the list in session 7.

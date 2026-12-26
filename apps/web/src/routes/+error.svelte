@@ -16,16 +16,17 @@
     <h1>Something went wrong</h1>
     <p>The page could not be shown. Reload it, or try again in a minute.</p>
   {/if}
-  <p><a href="/">Go to the generator</a></p>
+  <p><a class="primary" href="/">Make a label</a></p>
 </main>
 
 <style>
-  .wrap {
-    max-width: 52rem;
-    margin: 0 auto;
-    padding: 1.5rem 1rem 0;
+  main {
+    display: grid;
+    gap: 14px;
+    justify-items: start;
+    padding-top: 40px;
   }
   h1 {
-    font-size: 1.75rem;
+    font-size: 32px;
   }
 </style>

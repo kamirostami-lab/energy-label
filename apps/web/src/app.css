@@ -130,6 +130,23 @@ a {
   padding: 0 var(--gutter);
 }
 
+/* The head of a page that is not a step. */
+
+.head {
+  padding-top: 40px;
+}
+
+.head h1 {
+  font-size: 32px;
+  letter-spacing: -0.025em;
+}
+
+.head p {
+  max-width: 62ch;
+  margin-top: 10px;
+  color: var(--muted);
+}
+
 /* Actions */
 
 .primary,
@@ -317,5 +334,11 @@ input[aria-invalid='true'] {
 @media (max-width: 760px) {
   :root {
     --gutter: 18px;
+  }
+  .head {
+    padding-top: 18px;
+  }
+  .head h1 {
+    font-size: 26px;
   }
 }

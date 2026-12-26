@@ -200,7 +200,7 @@ export function registerSkuRoutes(app: Hono<AppEnv>, deps: Deps) {
         refused: problem(c, {
           status: 401,
           error: 'signed_out',
-          message: 'Sign in to use SKU records.',
+          message: 'Sign in to use saved labels.',
         }),
       } as const;
     }
@@ -370,7 +370,7 @@ export function registerSkuRoutes(app: Hono<AppEnv>, deps: Deps) {
     const s = await signedIn(c);
     if ('refused' in s) return s.refused;
     const row = await skuById(s.db, s.account.id, c.req.param('id'));
-    if (!row) return problem(c, { status: 404, error: 'not_found', message: 'No such SKU.' });
+    if (!row) return problem(c, { status: 404, error: 'not_found', message: 'No such label.' });
     const exports = await exportsForSku(s.db, s.account.id, row.id);
     return c.json(
       { sku: skuJson(row), exports: exports.map((e) => exportJson(e, deps.now())) },
@@ -394,7 +394,7 @@ export function registerSkuRoutes(app: Hono<AppEnv>, deps: Deps) {
     }
     const id = c.req.param('id');
     if (!(await updateSku(s.db, id, s.account.id, checked.values, at()))) {
-      return problem(c, { status: 404, error: 'not_found', message: 'No such SKU.' });
+      return problem(c, { status: 404, error: 'not_found', message: 'No such label.' });
     }
     const row = await skuById(s.db, s.account.id, id);
     return c.json({ sku: skuJson(row!) }, 200, noStore);
@@ -404,7 +404,7 @@ export function registerSkuRoutes(app: Hono<AppEnv>, deps: Deps) {
     const s = await signedIn(c);
     if ('refused' in s) return s.refused;
     if (!(await deleteSku(s.db, c.env?.EXPORTS, s.account.id, c.req.param('id')))) {
-      return problem(c, { status: 404, error: 'not_found', message: 'No such SKU.' });
+      return problem(c, { status: 404, error: 'not_found', message: 'No such label.' });
     }
     deps.log({ event: 'sku_deleted' });
     return c.json({ ok: true }, 200, noStore);
@@ -423,7 +423,7 @@ export function registerSkuRoutes(app: Hono<AppEnv>, deps: Deps) {
     const read = await readBody(c, accountExportSchema);
     if (!read.ok) return problem(c, read.problem);
     const sku = await skuById(s.db, s.account.id, c.req.param('id'));
-    if (!sku) return problem(c, { status: 404, error: 'not_found', message: 'No such SKU.' });
+    if (!sku) return problem(c, { status: 404, error: 'not_found', message: 'No such label.' });
     // The SKU's producer, or the account's organisation for SKUs saved without one.
     const producer = sku.producer?.trim() || s.account.org_name?.trim() || '';
     if (!producer) {
@@ -549,7 +549,7 @@ export function registerSkuRoutes(app: Hono<AppEnv>, deps: Deps) {
       return problem(c, {
         status: 410,
         error: 'files_deleted',
-        message: 'The storage period of these files has ended. Export the SKU again for new ones.',
+        message: 'The storage period of these files has ended. Make the files again for new ones.',
       });
     }
     const bucket = c.env?.EXPORTS;

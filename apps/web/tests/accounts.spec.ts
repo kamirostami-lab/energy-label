@@ -7,6 +7,7 @@ import {
   checkAxe,
   checks,
   enterFsanzExample,
+  nav,
   openStep,
   signIn,
   signInLink,
@@ -14,17 +15,17 @@ import {
   uniqueEmail,
 } from './helpers';
 
-test('signs in with an emailed link, saves a SKU, exports it and lists it', async ({ page }) => {
+test('signs in with an emailed link, saves a label, exports it and lists it', async ({ page }) => {
   await signIn(page, uniqueEmail());
   await expect(page).toHaveURL(/\/skus$/);
-  await expect(page.getByText('No SKUs yet.')).toBeVisible();
+  await expect(page.getByText('No labels yet.')).toBeVisible();
   await checkAxe(page);
 
   await page.getByLabel('Organisation name').fill('Komms-Haus');
   await page.getByRole('button', { name: 'Save account details' }).click();
   await expect(page.getByText('Account details saved.')).toBeVisible();
 
-  await page.getByRole('link', { name: 'New SKU' }).click();
+  await page.getByRole('main').getByRole('link', { name: 'New label' }).click();
   await enterFsanzExample(page);
   await expect(page.getByLabel('Producer')).toHaveValue('Komms-Haus');
   await page.getByLabel('Drink', { exact: true }).fill('Reserve Tawny');
@@ -60,12 +61,11 @@ test('signs in with an emailed link, saves a SKU, exports it and lists it', asyn
   await expect(history.first()).toContainText(/Free preview, rules version \d+\.\d+\.\d+/);
   await checkAxe(page);
 
-  await page.getByRole('link', { name: 'My labels' }).click();
-  const row = page.getByRole('row', { name: /Reserve Tawny/ });
-  await expect(row).toContainText('Fortified wine');
-  await expect(row).toContainText('Komms-Haus');
-  await expect(row).toContainText('Batch 8');
-  await expect(row).toContainText(/\d+\.\d+\.\d+/);
+  await nav(page, 'My labels').click();
+  const row = page.getByRole('listitem').filter({ hasText: 'Reserve Tawny, Batch 8' });
+  await expect(row).toContainText('Komms-Haus. Fortified wine, 21.1%, 720 mL');
+  await expect(row).toContainText(/Exported \d+ \w+ \d{4}/);
+  await expect(row).toContainText(/Rules version \d+\.\d+\.\d+/);
   await checkAxe(page);
 
   const [csv] = await Promise.all([
@@ -89,8 +89,8 @@ test('signs in with an emailed link, saves a SKU, exports it and lists it', asyn
     /,true,free,Komms-Haus,Reserve Tawny,Batch 8,21\.1,720,60,.*,[0-9a-f]{64}$/,
   );
 
-  // Opening the SKU from the list brings its values and exports back.
-  await row.getByRole('link', { name: 'Reserve Tawny' }).click();
+  // Opening the label from the list brings its values and exports back.
+  await row.getByRole('link', { name: 'Open Reserve Tawny' }).click();
   await expect(page.getByLabel('Drink', { exact: true })).toHaveValue('Reserve Tawny');
   await expect(page.getByLabel('Vintage or batch')).toHaveValue('Batch 8');
   await expect(checks(page)).toContainText('The statement is complete.');
@@ -101,7 +101,7 @@ test('signs in with an emailed link, saves a SKU, exports it and lists it', asyn
   await expect(page.getByLabel('Alcohol')).toHaveValue('21.1');
 
   // The header's "New label" leaves the saved one for a new, empty label.
-  await page.getByRole('link', { name: 'New label' }).click();
+  await nav(page, 'New label').click();
   await expect(page).toHaveURL(/\/$/);
   await startLabel(page, 'Wine');
   await expect(page.getByLabel('Alcohol')).toHaveValue('');
@@ -163,18 +163,18 @@ test('asks for a valid email address', async ({ page }) => {
   await expect(page.getByLabel('Email address')).toHaveAttribute('aria-invalid', 'true');
 });
 
-test('asks visitors who are signed out to sign in for SKUs', async ({ page }) => {
+test('asks visitors who are signed out to sign in for their labels', async ({ page }) => {
   await page.goto('/skus');
   await expect(page.getByRole('link', { name: 'Sign in' }).last()).toBeVisible();
-  await expect(page.getByText(/to see your SKUs/)).toBeVisible();
+  await expect(page.getByText(/Sign in to see your labels/)).toBeVisible();
   await page.goto('/?sku=missing');
   await expect(page.getByRole('alert')).toContainText('Sign in to open this label.');
 });
 
-test('deletes a SKU, then the account after its email address is typed', async ({ page }) => {
+test('deletes a label, then the account after its email address is typed', async ({ page }) => {
   const email = uniqueEmail();
   await signIn(page, email);
-  await page.getByRole('link', { name: 'New SKU' }).click();
+  await page.getByRole('main').getByRole('link', { name: 'New label' }).click();
   await enterFsanzExample(page);
   await page.getByLabel('Producer').fill('Komms-Haus');
   await page.getByLabel('Drink', { exact: true }).fill('Short Run');
@@ -182,7 +182,7 @@ test('deletes a SKU, then the account after its email address is typed', async (
   await expect(page.getByRole('heading', { name: 'Your preview files' })).toBeFocused();
   await expect(page.locator('ol.history > li')).toContainText(/Files kept until \d+ \w+ \d{4}\./);
 
-  await page.getByRole('link', { name: 'My labels' }).click();
+  await nav(page, 'My labels').click();
   const remove = page.getByRole('button', { name: 'Delete Short Run' });
   // Declined: nothing changes.
   page.once('dialog', (dialog) => {
@@ -196,7 +196,7 @@ test('deletes a SKU, then the account after its email address is typed', async (
   page.once('dialog', (dialog) => void dialog.accept());
   await remove.click();
   await expect(page.getByText('Short Run was deleted.')).toBeVisible();
-  await expect(page.getByText('No SKUs yet.')).toBeVisible();
+  await expect(page.getByText('No labels yet.')).toBeVisible();
 
   const confirmation = page.getByLabel('Email address of this account');
   await confirmation.fill('someone@example.com');
@@ -212,7 +212,7 @@ test('deletes a SKU, then the account after its email address is typed', async (
     page.getByText('Your account and everything stored for it have been deleted.'),
   ).toBeVisible();
   await page.reload();
-  await expect(page.getByText(/to see your SKUs/)).toBeVisible();
+  await expect(page.getByText(/Sign in to see your labels/)).toBeVisible();
 });
 
 test('shows a plain page for an address that does not exist', async ({ page }) => {

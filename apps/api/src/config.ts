@@ -25,6 +25,8 @@ export interface GeneratorConfig {
   standardisedBeverages: readonly string[];
   packageWords: { default: string; alternatives: readonly string[]; customAllowed: boolean };
   packageWordMaxLength: number;
+  /** A package with less surface than this can go without the statement. */
+  smallPackageCm2: number | null;
   presetWidthsMm: readonly number[];
   widthLimitsMm: { min: number; max: number };
   beverageTypes: readonly BeverageType[];
@@ -45,6 +47,11 @@ export interface GeneratorExample {
   /** Base64. */
   png: string;
   description: string;
+  /**
+   * Where its four values stand, in per cent of the image, for the page that explains them: the
+   * servings, the serving size, the energy per serving and the energy per 100 mL.
+   */
+  values: Array<{ x: number; y: number }>;
 }
 
 export function generatorConfig(rules: EnergyStatementRules): GeneratorConfig {
@@ -60,6 +67,8 @@ export function generatorConfig(rules: EnergyStatementRules): GeneratorConfig {
       customAllowed: v.package_word.custom_allowed,
     },
     packageWordMaxLength: PACKAGE_WORD_MAX_LENGTH,
+    smallPackageCm2:
+      v.exemptions.find((e) => e.code === 'small_package')?.max_surface_area_cm2 ?? null,
     presetWidthsMm: PRESET_WIDTHS_MM,
     widthLimitsMm: WIDTH_LIMITS_MM,
     beverageTypes: BEVERAGE_TYPES,
@@ -89,9 +98,15 @@ const EXAMPLE_PX_PER_MM = 16;
 export function generatorExample(rules: EnergyStatementRules): GeneratorExample {
   const plan = planStatement(EXAMPLE, { width_mm: 50, package_word: 'bottle' }, rules);
   if (!plan.layout || !plan.content) throw new Error('The example statement could not be drawn.');
+  const { width, height, texts } = plan.layout;
   const image = rasterizePanel(plan.layout, 'black', EXAMPLE_PX_PER_MM, { mark: false });
+  const energy = texts.filter((t) => t.text.includes(rules.values.energy_units.required));
+  const values = [texts[1], texts[2], energy[0], energy[1]].flatMap((t) =>
+    t ? [{ x: (t.x / width) * 100, y: ((t.baseline - t.sizeMm * 0.35) / height) * 100 }] : [],
+  );
   return {
     png: base64(encodeGreyPng(image, EXAMPLE_PX_PER_MM)),
     description: describePanel(plan.content),
+    values,
   };
 }
