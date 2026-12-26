@@ -1,21 +1,50 @@
+/*
+  Energy Panel's screens. Four shapes, each with one meaning: a black pill leads on, an outlined
+  pill is any other action, a white box takes a typed value, and a grey bar offers a choice whose
+  chosen part wears the drink's colour. Red is for a value to correct.
+*/
+
+@font-face {
+  font-family: 'Host Grotesk';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 800;
+  src: url('/fonts/host-grotesk-latin-ext.woff2') format('woff2');
+  unicode-range:
+    U+100-107, U+10A-11B, U+11E-123, U+126-130, U+132-133, U+136-137, U+139-148, U+14A-151,
+    U+154-15B, U+15E-165, U+168-17E, U+218-21B, U+1E80-1E85, U+1E9E, U+1EF2-1EF3;
+}
+
+@font-face {
+  font-family: 'Host Grotesk';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 800;
+  src: url('/fonts/host-grotesk-latin.woff2') format('woff2');
+  unicode-range:
+    U+20-7E, U+A0-FF, U+131, U+152-153, U+2C6, U+2DA, U+2DC, U+2013-2014, U+2018-201A, U+201C-201E,
+    U+2022, U+2026, U+2039-203A, U+20AC, U+2122, U+2212;
+}
+
 :root {
-  --font:
-    system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif;
-  --ink: #16181a;
-  --muted: #53585e;
-  --line: #c9ccd0;
-  --soft: #f3f4f5;
+  --font: 'Host Grotesk', 'Helvetica Neue', Arial, sans-serif;
+  --ink: #15161a;
+  --muted: #4c515b;
+  --line: #dfe2e7;
+  --edge: #878d98;
+  --track: #eef0f3;
   --paper: #ffffff;
-  --accent: #0b57a4;
-  --accent-ink: #ffffff;
-  --block: #a4231a;
-  --block-soft: #fcecea;
-  --warn: #7a4d00;
-  --warn-soft: #fdf3dd;
-  --note: #2d4d6b;
-  --note-soft: #eaf1f8;
+  --block: #b3141b;
+  --block-soft: #fdeeee;
+  --warn-soft: #fff4cc;
   --ok: #1e6b35;
-  --radius: 6px;
+  --focus: #1b5cff;
+  /* The drink on screen (src/lib/drinks.ts); wine until one is chosen. */
+  --drink: #7d1230;
+  --band: #c6284d;
+  --band-alt: #e8839b;
+  --ground: #faeaed;
+  --gutter: max(24px, calc((100% - 1232px) / 2));
   color-scheme: light;
 }
 
@@ -23,6 +52,7 @@
 *::before,
 *::after {
   box-sizing: border-box;
+  min-width: 0;
 }
 
 html {
@@ -33,23 +63,55 @@ body {
   margin: 0;
   background: var(--paper);
   color: var(--ink);
-  font: 16px/1.5 var(--font);
+  font: 15px/1.5 var(--font);
+  overflow-x: clip;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+ol,
+dl,
+dd,
+figure,
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
 
 h1,
 h2,
 h3 {
-  line-height: 1.2;
-  margin: 0 0 0.5rem;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+svg {
+  display: block;
 }
 
 a {
-  color: var(--accent);
+  color: inherit;
+  text-underline-offset: 3px;
 }
 
 :focus-visible {
-  outline: 3px solid var(--accent);
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
+}
+
+[tabindex='-1']:focus {
+  outline: 0;
 }
 
 .visually-hidden {
@@ -59,117 +121,201 @@ a {
   margin: -1px;
   padding: 0;
   overflow: hidden;
-  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
   white-space: nowrap;
   border: 0;
 }
 
-/* Form parts shared by the generator and the account pages. */
-
-.field {
-  margin-bottom: 1rem;
+.wrap {
+  padding: 0 var(--gutter);
 }
 
-.field > label,
-.label {
-  display: block;
-  font-weight: 600;
-  margin-bottom: 0.25rem;
-  padding: 0;
-}
+/* Actions */
 
-.unit,
-.optional {
-  font-weight: 400;
-  color: var(--muted);
-}
-
-.optional::before {
-  content: '· ';
-}
-
-input[type='text'],
-input[type='email'],
-select {
-  font: inherit;
-  width: 100%;
-  max-width: 20rem;
-  padding: 0.45rem 0.6rem;
-  border: 1px solid var(--muted);
-  border-radius: var(--radius);
-  background: var(--paper);
-  color: var(--ink);
-}
-
-input[aria-invalid='true'] {
-  border-color: var(--block);
-  box-shadow: 0 0 0 1px var(--block);
-}
-
-.hint {
-  color: var(--muted);
-  font-size: 0.9rem;
-  margin: 0.3rem 0 0;
-}
-
-.msg {
-  margin: 0.35rem 0 0;
-  padding: 0.4rem 0.6rem;
-  border-left: 4px solid;
-  border-radius: 2px;
-  font-size: 0.9375rem;
-}
-
-.msg.block {
-  border-color: var(--block);
-  background: var(--block-soft);
-}
-
-.msg.warning {
-  border-color: var(--warn);
-  background: var(--warn-soft);
-}
-
-.msg.note {
-  border-color: var(--note);
-  background: var(--note-soft);
-}
-
-.msg.ok {
-  border-color: var(--ok);
-  background: var(--soft);
-}
-
-button.primary,
-button.secondary {
+.primary,
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border-radius: 99px;
   font: inherit;
   font-weight: 600;
-  padding: 0.6rem 1.1rem;
-  border-radius: var(--radius);
+  text-decoration: none;
   cursor: pointer;
 }
 
-button.primary {
+.primary {
+  min-height: 50px;
+  padding: 0 24px;
   border: 0;
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: var(--ink);
+  color: #fff;
+  font-size: 15.5px;
 }
 
-button.secondary {
-  border: 1px solid var(--accent);
+.primary:hover {
+  background: #34363e;
+}
+
+.secondary {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1.5px solid var(--ink);
   background: var(--paper);
-  color: var(--accent);
+  color: var(--ink);
+  font-size: 14px;
 }
 
-button.primary:disabled,
-button.secondary:disabled {
-  opacity: 0.7;
+.secondary:hover {
+  background: var(--track);
+}
+
+.primary:disabled,
+.secondary:disabled {
+  opacity: 0.6;
   cursor: progress;
+}
+
+button.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
 }
 
 .actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem;
+  gap: 12px;
   align-items: center;
+}
+
+/* Fields */
+
+.field {
+  margin-top: 20px;
+}
+
+.field > label,
+fieldset > legend {
+  display: block;
+  margin-bottom: 7px;
+  padding: 0;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+input[type='text'],
+input[type='email'],
+select {
+  width: 100%;
+  height: 52px;
+  padding: 0 14px;
+  border: 1.5px solid var(--edge);
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 17px;
+  font-weight: 500;
+}
+
+.box {
+  display: flex;
+  height: 52px;
+  border: 1.5px solid var(--edge);
+  border-radius: 10px;
+  background: var(--paper);
+  overflow: hidden;
+}
+
+.box input[type] {
+  flex: 1;
+  width: 100%;
+  height: auto;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  outline: 0;
+}
+
+.box input::placeholder {
+  font-weight: 400;
+  color: #6f7580;
+}
+
+.box .unit {
+  display: flex;
+  align-items: center;
+  padding: 0 14px;
+  border-left: 1.5px solid var(--line);
+  background: var(--track);
+  font-size: 13.5px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.box:focus-within {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 2px var(--ink);
+}
+
+.box.wrong {
+  border-color: var(--block);
+  box-shadow: 0 0 0 1px var(--block);
+}
+
+input[aria-invalid='true'] {
+  border-color: var(--block);
+}
+
+.hint {
+  margin-top: 7px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+/* Messages about the page, where a message about a field stands under the field. */
+
+.msg {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--track);
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+.msg.block {
+  background: var(--block-soft);
+  color: var(--block);
+  font-weight: 500;
+}
+
+.msg.warning {
+  background: var(--warn-soft);
+}
+
+.msg.ok {
+  background: var(--ground);
+  font-weight: 500;
+}
+
+@media (max-width: 760px) {
+  :root {
+    --gutter: 18px;
+  }
 }

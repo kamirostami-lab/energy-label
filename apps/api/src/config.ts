@@ -7,7 +7,15 @@ import {
   WIDTH_LIMITS_MM,
   type BeverageType,
 } from '@energy-panel/panel/settings';
+import {
+  describePanel,
+  encodeGreyPng,
+  planStatement,
+  rasterizePanel,
+  type StatementInputs,
+} from '@energy-panel/panel';
 import type { EnergyStatementRules } from '@energy-panel/rules';
+import { base64 } from './crypto.ts';
 
 export interface GeneratorConfig {
   rulesVersion: string;
@@ -22,6 +30,21 @@ export interface GeneratorConfig {
   beverageTypes: readonly BeverageType[];
   /** The FSANZ alcohol energy content calculator, where producers get kJ per 100 mL. */
   calculatorUrl: string | null;
+  /** Words of the prescribed format, for the empty statement shown before values are entered. */
+  wording: {
+    title: string;
+    /** "Servings per {package}" */
+    servingsPer: string;
+    servingSize: string;
+    headings: string[];
+  };
+}
+
+/** The finished statement on the first screen: a fixed example, as an image. */
+export interface GeneratorExample {
+  /** Base64. */
+  png: string;
+  description: string;
 }
 
 export function generatorConfig(rules: EnergyStatementRules): GeneratorConfig {
@@ -41,5 +64,34 @@ export function generatorConfig(rules: EnergyStatementRules): GeneratorConfig {
     widthLimitsMm: WIDTH_LIMITS_MM,
     beverageTypes: BEVERAGE_TYPES,
     calculatorUrl: rules.file.sources.fsanz_energy_calculator?.url ?? null,
+    wording: {
+      title: v.title_text,
+      servingsPer: v.labels.servings_per_package,
+      servingSize: v.labels.serving_size,
+      headings: [v.column_headings.per_serving, v.column_headings.per_100ml],
+    },
+  };
+}
+
+const EXAMPLE: StatementInputs = {
+  abv: 13.5,
+  package_ml: 750,
+  serving_ml: 100,
+  kj_per_100ml: 330,
+};
+/** Sharp at twice the size the first screen shows it. */
+const EXAMPLE_PX_PER_MM = 16;
+
+/**
+ * The example statement: a 750 mL bottle of wine. It carries no PREVIEW mark because its values
+ * are fixed here and it is pixels, so it cannot stand in for anyone's own artwork.
+ */
+export function generatorExample(rules: EnergyStatementRules): GeneratorExample {
+  const plan = planStatement(EXAMPLE, { width_mm: 50, package_word: 'bottle' }, rules);
+  if (!plan.layout || !plan.content) throw new Error('The example statement could not be drawn.');
+  const image = rasterizePanel(plan.layout, 'black', EXAMPLE_PX_PER_MM, { mark: false });
+  return {
+    png: base64(encodeGreyPng(image, EXAMPLE_PX_PER_MM)),
+    description: describePanel(plan.content),
   };
 }

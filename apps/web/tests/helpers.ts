@@ -3,7 +3,14 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
 
-export const status = (page: Page) => page.getByRole('status').first();
+/** The list beside the drawing: what is missing, what to look at, and what is finished. */
+export const checks = (page: Page) =>
+  page.getByRole('complementary', { name: 'Your label so far' }).getByRole('status');
+export const drink = (page: Page, name: string) =>
+  page.getByRole('link', { name: new RegExp(`^${name}`) });
+export const next = (page: Page) => page.getByRole('button', { name: /^Next:/ }).click();
+export const openStep = (page: Page, name: string) =>
+  page.getByRole('navigation', { name: 'Steps' }).getByRole('link', { name }).click();
 export const uniqueEmail = () =>
   `e2e-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.com`;
 
@@ -41,11 +48,25 @@ export async function checkAxe(page: Page) {
   expect(serious.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
 }
 
-/** The FSANZ guidance example: fortified wine, 21.1% ABV, 720 mL, 592 kJ per 100 mL. */
+/** Chooses a drink on the first screen, which has to be showing. */
+export async function startLabel(page: Page, name: string) {
+  await drink(page, name).click();
+  await expect(page.getByRole('heading', { name: 'Tell us about the drink' })).toBeVisible();
+  await expect(page.getByRole('radio', { name, exact: true })).toBeChecked();
+}
+
+/**
+ * The FSANZ guidance example, from the first screen to the files: fortified wine, 21.1% ABV,
+ * 720 mL, 592 kJ per 100 mL.
+ */
 export async function enterFsanzExample(page: Page) {
-  await page.getByRole('radio', { name: 'Fortified wine' }).check();
-  await page.getByLabel('Alcohol by volume').fill('21.1');
-  await page.getByLabel('Package volume').fill('720');
-  await page.getByLabel('Average energy kJ per 100 mL').fill('592');
-  await expect(status(page)).toHaveText('Ready to export.');
+  await startLabel(page, 'Fortified wine');
+  await page.getByLabel('Alcohol').fill('21.1');
+  await page.getByLabel('Volume').fill('720');
+  await next(page);
+  await page.getByLabel('Average energy').fill('592');
+  await next(page);
+  await next(page);
+  await expect(page.getByRole('heading', { name: 'Name the label' })).toBeVisible();
+  await expect(checks(page)).toContainText('The statement is complete.');
 }

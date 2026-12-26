@@ -109,6 +109,9 @@ export function money(amount: number, currency: string): string {
 export const priceLabel = (product: Product) =>
   `${money(product.amount, product.currency)}${product.interval === 'month' ? ' a month' : product.interval ? ` a ${product.interval}` : ''}`;
 
+/** What one label's files cost (decision D2), shown until Stripe's own price has been read. */
+export const LIST_PRICE = 'A$12';
+
 /** Sends the browser to Stripe Checkout; resolves with the refusal's message if there is one. */
 export async function startCheckout(product: Product['id'], skuId?: string): Promise<string> {
   try {

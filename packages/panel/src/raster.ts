@@ -147,11 +147,16 @@ class Coverage {
   }
 }
 
-/** The panel at `pxPerMm` device pixels per millimetre, with the PREVIEW mark behind it. */
+/**
+ * The panel at `pxPerMm` device pixels per millimetre, with the PREVIEW mark behind it. Only the
+ * fixed example on the first screen goes without the mark; nothing drawn from a visitor's values
+ * may.
+ */
 export function rasterizePanel(
   layout: PanelLayout,
   colour: ColourVariant,
   pxPerMm: number,
+  { mark: marked = true }: { mark?: boolean } = {},
 ): GreyImage {
   const width = Math.max(1, Math.ceil(layout.width * pxPerMm - 1e-9));
   const height = Math.max(1, Math.ceil(layout.height * pxPerMm - 1e-9));
@@ -162,7 +167,7 @@ export function rasterizePanel(
     art.path(outlineCommands(FONT, t.text, t.sizeMm, t.x, t.baseline), pxPerMm);
   }
   const mark = new Coverage(width, height);
-  mark.path(watermarkCommands(layout), pxPerMm);
+  if (marked) mark.path(watermarkCommands(layout), pxPerMm);
 
   // Composite row by row: paper, then the mark, then the artwork, each weighted by its coverage.
   const { paper, ink } = TONES[colour];

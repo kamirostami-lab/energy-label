@@ -8,7 +8,7 @@ import { checkAxe, enterFsanzExample, signIn, uniqueEmail } from './helpers';
 const nav = (page: Page, name: string) =>
   page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name, exact: true });
 
-/** Signs in, names the organisation, and opens a new SKU in the generator. */
+/** Signs in, names the organisation, and starts a new label. */
 async function producerAtGenerator(page: Page) {
   await signIn(page, uniqueEmail());
   await page.getByLabel('Organisation name').fill('Komms-Haus');
@@ -20,22 +20,22 @@ async function producerAtGenerator(page: Page) {
 
 test('buys one export from the generator and exports print-ready files', async ({ page }) => {
   await producerAtGenerator(page);
-  await page.getByLabel('Product', { exact: true }).fill('Reserve Tawny');
-  await page.getByRole('button', { name: 'Buy this export: A$12' }).click();
+  await page.getByLabel('Drink', { exact: true }).fill('Reserve Tawny');
+  await page.getByRole('button', { name: 'Buy for A$12' }).click();
 
   // The stand-in for Stripe Checkout.
   await expect(page.getByRole('heading', { name: 'Test checkout' })).toBeVisible();
   await expect(page.getByText('One print-ready export: A$12.00, GST included.')).toBeVisible();
   await page.getByRole('button', { name: 'Pay A$12.00 (test)' }).click();
 
-  await expect(page).toHaveURL(/\/\?sku=[\w-]+$/);
+  await expect(page).toHaveURL(/\/\?sku=[\w-]+#files$/);
   await expect(
-    page.getByText('Payment confirmed: export the print-ready files below.'),
+    page.getByText('Payment confirmed. Your print-ready files can be made now.'),
   ).toBeVisible();
-  const exportButton = page.getByRole('button', { name: 'Export print-ready files' });
+  const exportButton = page.getByRole('button', { name: 'Make print-ready files' });
   await expect(exportButton).toBeFocused();
-  await expect(page.getByText('1 print-ready export to use.')).toBeVisible();
-  await expect(page.getByLabel('Product', { exact: true })).toHaveValue('Reserve Tawny');
+  await expect(page.getByText('Paid for: 1 to use.')).toBeVisible();
+  await expect(page.getByLabel('Drink', { exact: true })).toHaveValue('Reserve Tawny');
 
   await exportButton.click();
   await expect(page.getByRole('heading', { name: 'Your print-ready files' })).toBeFocused();
@@ -49,27 +49,27 @@ test('buys one export from the generator and exports print-ready files', async (
   const pdf = await readFile((await download.path())!);
   expect(pdf.subarray(0, 8).toString('latin1')).toBe('%PDF-1.6');
 
-  await expect(page.locator('ol.history > li').first()).toContainText('print-ready, bought export');
+  await expect(page.locator('ol.history > li').first()).toContainText('Print-ready, bought');
   // The bought export is used: the next one is bought again.
-  await expect(page.getByRole('button', { name: 'Buy this export: A$12' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Buy for A$12' })).toBeVisible();
   await checkAxe(page);
 });
 
 test('charges nothing when checkout is cancelled', async ({ page }) => {
   await producerAtGenerator(page);
-  await page.getByLabel('Product', { exact: true }).fill('Cancelled');
-  await page.getByRole('button', { name: 'Buy this export: A$12' }).click();
+  await page.getByLabel('Drink', { exact: true }).fill('Cancelled');
+  await page.getByRole('button', { name: 'Buy for A$12' }).click();
   await page.getByRole('button', { name: 'Cancel' }).click();
-  await expect(page).toHaveURL(/\/\?sku=[\w-]+$/);
+  await expect(page).toHaveURL(/\/\?sku=[\w-]+#files$/);
   await expect(page.getByText('Checkout was cancelled. Nothing was charged.')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Buy this export: A$12' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Buy for A$12' })).toBeVisible();
 });
 
 test('subscribes on the plans page, exports without limit, and cancels in the portal', async ({
   page,
 }) => {
   await signIn(page, uniqueEmail());
-  await nav(page, 'Plans').click();
+  await nav(page, 'Prices').click();
   await expect(page.getByRole('heading', { name: 'Plans and billing' })).toBeVisible();
   await expect(page.getByText('No plan.')).toBeVisible();
   await checkAxe(page);
@@ -83,18 +83,18 @@ test('subscribes on the plans page, exports without limit, and cancels in the po
   await expect(page.getByText('Your plan is active.')).toBeVisible();
   await checkAxe(page);
 
-  await nav(page, 'Generator').click();
+  await nav(page, 'New label').click();
   await enterFsanzExample(page);
   await page.getByLabel('Producer').fill('Komms-Haus');
-  await page.getByLabel('Product', { exact: true }).fill('On the plan');
-  await expect(page.getByText('Producer plan: unlimited print-ready exports.')).toBeVisible();
+  await page.getByLabel('Drink', { exact: true }).fill('On the plan');
+  await expect(page.getByText('Your Producer plan has no limit.')).toBeVisible();
   for (let i = 1; i <= 2; i++) {
-    await page.getByRole('button', { name: 'Export print-ready files' }).click();
+    await page.getByRole('button', { name: 'Make print-ready files' }).click();
     await expect(page.locator('ol.history > li')).toHaveCount(i);
   }
-  await expect(page.locator('ol.history > li').first()).toContainText('print-ready, on the plan');
+  await expect(page.locator('ol.history > li').first()).toContainText('Print-ready, on the plan');
 
-  await nav(page, 'Plans').click();
+  await nav(page, 'Prices').click();
   await page.getByRole('button', { name: 'Manage billing and invoices' }).click();
   await expect(page.getByRole('heading', { name: 'Test billing portal' })).toBeVisible();
   await page.getByRole('button', { name: 'Cancel now' }).click();

@@ -19,7 +19,12 @@ import { registerBillingRoutes } from './routes/billing.ts';
 import { registerSkuRoutes } from './routes/skus.ts';
 import { registerStatementRoutes } from './routes/statement.ts';
 
-export { generatorConfig, type GeneratorConfig } from './config.ts';
+export {
+  generatorConfig,
+  generatorExample,
+  type GeneratorConfig,
+  type GeneratorExample,
+} from './config.ts';
 export { SESSION_COOKIE } from './context.ts';
 export type { Env } from './env.ts';
 export { outputHash, renderExportFiles, replayExport } from './export-files.ts';

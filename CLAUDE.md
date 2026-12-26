@@ -64,6 +64,9 @@ apps/api/                           Hono API under /api; routes in src/routes (s
   src/billing/                      products (lookup keys), Stripe client and signatures, entitlements, stand-in
   test/                             Vitest against a local D1 and R2 (wrangler getPlatformProxy)
 apps/web/                           SvelteKit: generator, sign-in, SKU list; one Worker with static assets
+  src/app.css                       colours, type and the four shapes every screen uses
+  src/lib/steps.ts                  the four steps: what each asks for, what is missing, the checks
+  src/lib/vessels.ts, drinks.ts     container outlines divided into servings; a colour family per drink
   tests/                            Playwright: generate flow, sign-in, SKUs, payments, axe-core
 migrations/                         D1 schema, applied in order by wrangler d1 migrations apply
 scripts/                            secrets check, rules-change guard (node:test tests beside them)
@@ -161,6 +164,29 @@ byte.
   must read one page of the declared version whose boxes measure the panel. CI installs
   poppler-utils; locally the check skips with a notice when Poppler is missing.
 
+## How the screens look
+
+The interface follows the design brief of 27 December 2026 (decision D13).
+
+- **The idea**: a container is drawn in outline and divided into its servings, each band holding
+  the same volume (`servingLevels`). It is a drawing, never a measurement: every figure on screen
+  comes from the API. From the third step it carries the statement on its label, at scale.
+- **Colour** belongs to the drink: one family each in `src/lib/drinks.ts`, put on the page as
+  `--drink`, `--band`, `--band-alt` and `--ground`. Everything else is black, white and grey. Red is
+  for a value to correct. A test holds the families to WCAG AA.
+- **Four shapes, one meaning each**: a black pill (`.primary`) leads on and appears once in a step;
+  an outlined pill (`.secondary`) is any other action; a white box (`Field.svelte`) takes a typed
+  value; a grey bar (`Choice.svelte`) offers a choice.
+- **Steps**: Drink, Serving, Panel, Files. The address names the step (`/#serving`), so Back and
+  Forward move between them; the values stay in the tab (`sessionStorage`) across a reload. "Next"
+  checks the step from the form alone (`gaps`), and the API's findings then have the last word.
+- **Phones** (760 px and narrower): the label so far stands above the questions, and the step's
+  buttons stand at the bottom where the navigation otherwise is.
+- **Words**: a SKU is called a label on screen. Servings per package and Cal are worked out, never
+  asked for; a label saved with typed ones says so and offers the calculated figures.
+- **Typeface**: Host Grotesk, served from `static/fonts` (the policy in `svelte.config.js` allows no
+  other origin). The statement itself keeps IBM Plex Sans (D4).
+
 ## How the generator works
 
 One Cloudflare Worker (decision D9) serves the prerendered generator page from static assets and
@@ -171,8 +197,9 @@ loads the rules loader or the renderer.
 - **The live preview is pixels, never vector artwork** (decision D8). The page posts its inputs to
   `POST /api/preview`, which returns the statement's values and findings (without the SVG) and a
   greyscale PNG with the PREVIEW mark burned in, rendered at the screen's density
-  (`src/raster.ts`: exact-area anti-aliasing, non-zero winding). The image is shown at true size
-  in CSS millimetres beside a millimetre ruler, at 1×, 2× or 4×.
+  (`src/raster.ts`: exact-area anti-aliasing, non-zero winding). The image fills the width beside the
+  drawing; "Show actual size" shows it in CSS millimetres beside a ruler. The example on the first
+  screen has fixed values (`generatorExample`) and is the only image without the mark.
 - **Free tier (D3)**: `POST /api/export` returns the watermarked PNG and preview proof, once per
   browser (cookie `ep_free_export`, HttpOnly), to visitors who are not signed in, and at most 3 a
   minute per IP (the `FREE_EXPORT_LIMIT` rate-limit binding; not on localhost). The files exist
@@ -180,7 +207,8 @@ loads the rules loader or the renderer.
   Signed in, the export goes through the account instead (see accounts), and print-ready files
   are bought (see billing).
 - **Validation states** come from the panel's findings: field messages appear once a field has
-  been left (or an export tried), and the Checks list shows everything that blocks, warns or notes.
+  been left (or its step asked to go on), and the list beside the drawing shows what is missing,
+  what blocks and what to look at. Asking for files too early opens the step with the gap.
 - **API hygiene**: JSON only (415 otherwise), cross-site `Origin` refused, 16 KB body limit,
   `Cache-Control: no-store`, and logs carry the event name and export id only.
 - **CPU**: a preview costs about 6–20 ms of CPU and a free export about 140 ms, above the Workers
@@ -354,6 +382,7 @@ Defaults apply until Kami records otherwise.
 | D10 | Sign-in email sender    | to be decided; sign-in shows "not available yet" (Kami) | go-live   |
 | D11 | Plans                   | unlimited exports; Printer plan from session 6 (Kami)   | session 5 |
 | D12 | Storage of files        | previews 90 days, print-ready seven years (default)     | go-live   |
+| D13 | Interface               | bands as servings, colour by drink (Kami, 27 Dec 2026)  | go-live   |
 
 ## Open items
 
@@ -376,7 +405,7 @@ Defaults apply until Kami records otherwise.
 - Terms of use and a privacy statement are not written; both are needed before selling, with the
   seller's name, ABN and contact address. The privacy statement must give the storage periods in
   `src/retention.ts`.
-- Beverage presets set the package word; "can" for beer and cider is a guess to confirm.
+- Beverage presets set the package word; "can" for beer and "bottle" for cider are guesses to confirm.
 - D7 needs a printing condition and a CMYK ICC profile licensed for embedding (printer profiles
   could supply their own from session 6). Once chosen, run an X-4 export through a preflight
   such as Acrobat or callas pdfToolbox; the tests only use a stand-in profile.
