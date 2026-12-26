@@ -91,7 +91,11 @@
 
   <div class="sheet">
     <h2>{name.trim() ? `Statement for ${name.trim()}` : 'Your statement'}</h2>
-    <figure class="art" class:dark={form.colour === 'white' && preview} aria-busy={loading}>
+    <figure
+      class="art"
+      class:dark={form.colour === 'white' && preview && !actualSize}
+      aria-busy={loading}
+    >
       <div bind:clientWidth={sheetWidth}>
         {#if preview && actualSize}
           <div class="scroll">
@@ -217,10 +221,6 @@
   .art.dark {
     background: #333;
   }
-  .art.dark .measured {
-    padding: 2mm;
-    background: #fff;
-  }
   .enlarged {
     display: block;
     width: 100%;
@@ -234,6 +234,7 @@
     grid-template-columns: auto auto;
     justify-content: start;
     gap: 1mm;
+    padding: 0 3mm 1.5mm 0;
   }
   .measured img {
     display: block;
@@ -384,6 +385,10 @@
 
   /* On a phone the label stands above the step, so it is kept to a third of the screen. */
   @media (max-width: 760px) {
+    /* Too small to read here; the servings stand beside the drawing. */
+    .glass :global(text) {
+      display: none;
+    }
     aside {
       grid-template-columns: 86px minmax(0, 1fr);
       border-radius: 16px;

@@ -171,6 +171,8 @@
   const busy = $derived(saving || buying || confirming || exporting !== null);
 
   const beverage = $derived(config.beverageTypes.find((t) => t.id === form.beverage) ?? first);
+  /** What an empty field shows: a usual figure for this drink. */
+  const sample = $derived(DRINKS[form.beverage].example);
   const request = $derived(statementRequest(form));
   const asked = $derived(JSON.stringify(request));
   const account = $derived(session.account);
@@ -952,7 +954,7 @@
                 id="abv"
                 label="Alcohol"
                 unit="% ABV"
-                placeholder="13.5"
+                placeholder={sample.abv}
                 bind:value={form.abv}
                 onblur={touch('abv')}
                 messages={shown('abv')}
@@ -961,7 +963,7 @@
                 id="package-ml"
                 label="Volume"
                 unit="mL"
-                placeholder="750"
+                placeholder={sample.ml}
                 bind:value={form.packageMl}
                 onblur={touch('package_ml')}
                 messages={shown('package_ml')}
@@ -1053,7 +1055,7 @@
               id="kj"
               label="Average energy"
               unit="kJ per 100 mL"
-              placeholder="330"
+              placeholder={sample.kj}
               bind:value={form.kj}
               onblur={touch('kj_per_100ml')}
               messages={shown('kj_per_100ml')}
