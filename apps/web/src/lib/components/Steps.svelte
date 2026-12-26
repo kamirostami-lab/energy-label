@@ -11,6 +11,11 @@
   let { current, held, onopen }: Props = $props();
 
   const at = $derived(STEPS.findIndex((step) => step.id === current));
+  /** The furthest step opened: later ones hold only what they start with, so they stay bare. */
+  let reached = $state(0);
+  $effect(() => {
+    if (at > reached) reached = at;
+  });
 
   function open(event: MouseEvent, step: StepId) {
     event.preventDefault();
@@ -31,7 +36,7 @@
         >
           {i + 1}
           {step.label}
-          <small>{held[step.id]}</small>
+          <small>{i <= Math.max(at, reached) ? held[step.id] : ''}</small>
         </a>
       </li>
     {/each}

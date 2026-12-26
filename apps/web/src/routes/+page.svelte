@@ -207,7 +207,16 @@
       string
     >,
   );
-  const checkList = $derived(checks(form, statement, config.minAbvPercent));
+  // An answer can trail the typing: what stood in the way of the values before is left out.
+  const checkList = $derived(
+    checks(
+      form,
+      statement && asked !== answered
+        ? { ...statement, warnings: findings.filter((f) => f.severity !== 'block') }
+        : statement,
+      config.minAbvPercent,
+    ),
+  );
 
   // ---- What each field says
 
@@ -282,6 +291,7 @@
     const at = STEPS.findIndex((s) => s.id === step);
     const next = STEPS[at + 1];
     if (!step || !next) return;
+    if (step === 'drink') fitServing();
     const missing = gaps(step, form, config.minAbvPercent);
     const refused =
       asked === answered
@@ -534,6 +544,14 @@
     form.beverage = id;
     form.serving = type.servingsMl.length > 0 ? String(type.servingsMl[0]) : 'custom';
     form.packageWord = type.packageWord;
+  }
+
+  /** A small can of a drink with a larger usual serving: the largest usual serving it can hold. */
+  function fitServing() {
+    const ml = parseNumber(form.packageMl);
+    if (!ml || form.serving === 'custom' || Number(form.serving) <= ml) return;
+    const fits = beverage.servingsMl.filter((serving) => serving <= ml);
+    if (fits.length > 0) form.serving = String(Math.max(...fits));
   }
 
   /** Fills every step with the values of a common drink of this type. */
@@ -1041,7 +1059,7 @@
               messages={shown('kj_per_100ml')}
               messagesId="kj_per_100ml-msg"
             >
-              Use the figure from your laboratory report, or the
+              From your laboratory report, or from the
               <a href={calculator} target="_blank" rel="noopener">FSANZ calculator (new tab)</a>.
             </Field>
             <Choice
@@ -1364,6 +1382,7 @@
     .make {
       display: flex;
       flex-direction: column;
+      align-items: stretch;
       padding-top: 4px;
     }
     .make > * {
