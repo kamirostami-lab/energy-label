@@ -47,16 +47,15 @@
   ol {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 6px;
+    gap: 8px;
   }
   a {
     display: block;
     min-height: 44px;
-    padding-top: 10px;
-    border-top: 4px solid var(--line);
-    font-size: 13.5px;
-    font-weight: 600;
-    line-height: 1.3;
+    padding-top: 12px;
+    border-top: 3px solid var(--line);
+    font-size: 16px;
+    line-height: 1.35;
     text-decoration: none;
     color: var(--muted);
   }
@@ -65,21 +64,22 @@
   }
   a.on {
     border-color: var(--drink);
+    font-weight: 500;
     color: var(--drink);
   }
   small {
     display: block;
-    min-height: 17px;
-    font-size: 12.5px;
+    min-height: 20px;
+    font-size: 14px;
     font-weight: 400;
+    color: var(--muted);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
   @media (max-width: 760px) {
     a {
-      font-size: 13px;
-      padding-top: 8px;
+      font-size: var(--note);
     }
     small {
       display: none;

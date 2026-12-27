@@ -1,4 +1,4 @@
-<!-- One choice out of a few, as a grey bar: the chosen part wears the drink's colour. -->
+<!-- One choice out of a few, as small pills: the chosen one wears the drink's colour. -->
 <script lang="ts" generics="T extends string">
   import type { Message } from '$lib/request';
   import type { Snippet } from 'svelte';
@@ -10,7 +10,7 @@
     options: ReadonlyArray<{ value: T; label: string }>;
     value: T;
     onchange?: (value: T) => void;
-    /** Three to a row, each with a drawing before its name. */
+    /** In rows of equal parts, each with a drawing before its name. */
     icon?: Snippet<[T]>;
     messages?: Message[];
     messagesId?: string;
@@ -59,15 +59,12 @@
 
 <style>
   .choice {
-    margin-top: 20px;
+    margin-top: 32px;
   }
   .options {
     display: flex;
     flex-wrap: wrap;
-    gap: 4px;
-    padding: 4px;
-    border-radius: 12px;
-    background: var(--track);
+    gap: 8px;
   }
   .drawn {
     display: grid;
@@ -75,37 +72,37 @@
   }
   label {
     position: relative;
-    flex: 1 1 auto;
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
-    min-height: 44px;
-    padding: 0 12px;
-    border-radius: 9px;
-    font-size: 14px;
-    font-weight: 500;
+    gap: 10px;
+    min-height: 48px;
+    padding: 0 20px;
+    border: 1px solid #c9cdd4;
+    border-radius: 24px;
+    font-size: 16px;
+    line-height: 1.2;
     cursor: pointer;
   }
   label:hover {
-    background: #e0e3e8;
+    border-color: var(--ink);
   }
   .drawn label {
     justify-content: flex-start;
-    padding: 0 10px;
-    font-size: 13.5px;
-    line-height: 1.2;
+    min-height: 60px;
+    padding: 0 10px 0 14px;
+    border-radius: 16px;
   }
   .drawn :global(svg) {
     flex: none;
-    width: 14px;
-    height: 32px;
+    width: 15px;
+    height: 36px;
   }
   .on,
   .on:hover {
+    border-color: var(--drink);
     background: var(--drink);
     color: #fff;
-    font-weight: 600;
   }
   label:focus-within {
     outline: 3px solid var(--focus);
@@ -119,5 +116,10 @@
     margin: 0;
     opacity: 0;
     cursor: pointer;
+  }
+  @media (max-width: 760px) {
+    .drawn {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
   }
 </style>

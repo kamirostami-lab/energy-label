@@ -105,14 +105,14 @@
 <style>
   .lines {
     display: grid;
-    grid-template-columns: minmax(0, 7fr) minmax(0, 6fr);
-    gap: 32px 56px;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: 40px 64px;
     align-items: start;
-    margin-top: 30px;
+    margin-top: 72px;
   }
   figure {
-    padding: 44px 40px 52px 56px;
-    border-radius: 22px;
+    padding: 72px 56px 88px 88px;
+    border-radius: var(--round);
     background: var(--ground);
   }
   .art {
@@ -133,83 +133,91 @@
     border-radius: 50%;
     background: var(--drink);
     color: #fff;
-    font-size: 13px;
-    font-weight: 600;
+    font-size: 14px;
+    font-weight: 500;
     line-height: 1;
+  }
+  .number {
+    margin-top: 2px;
   }
   /* The first two stand at the left edge, the last two under their column. */
   .mark {
     position: absolute;
-    margin: -13px 0 0 -46px;
+    margin: -13px 0 0 -50px;
   }
   .mark.below {
     margin: 0;
-    transform: translateY(24px);
+    transform: translateY(30px);
   }
   ol li {
     display: grid;
     grid-template-columns: 26px minmax(0, 1fr);
-    gap: 14px;
-    padding: 14px 0;
-    border-bottom: 1px solid var(--line);
+    gap: 18px;
+    padding: 24px 0;
+    border-top: 1px solid var(--line);
   }
   ol li:first-child {
     padding-top: 0;
+    border: 0;
   }
-  ol h2,
-  h3 {
-    font-size: 15.5px;
-    line-height: 1.5;
-    letter-spacing: 0;
+  ol h2 {
+    font-size: 20px;
+    line-height: 1.4;
   }
   li p,
   .besides {
+    margin-top: 6px;
     color: var(--muted);
   }
   .part {
-    margin-top: 56px;
-    font-size: 21px;
+    margin-top: 112px;
+    font-size: var(--title);
+    line-height: 1.08;
+    letter-spacing: -0.03em;
   }
   .who {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 26px 48px;
-    margin-top: 18px;
+    gap: 32px 64px;
+    margin-top: 40px;
   }
   .besides {
-    max-width: 62ch;
-    margin-top: 10px;
+    max-width: 34em;
+    margin-top: 24px;
   }
   .primary {
-    margin-top: 26px;
+    margin-top: 48px;
   }
 
+  @media (max-width: 1080px) {
+    figure {
+      padding: 48px 32px 72px 64px;
+    }
+  }
   @media (max-width: 760px) {
     .lines {
       grid-template-columns: minmax(0, 1fr);
-      gap: 24px;
-      margin-top: 22px;
+      margin-top: 40px;
     }
     figure {
-      padding: 22px 14px 44px 38px;
-      border-radius: 16px;
+      margin: 0 -4px;
+      padding: 28px 18px 52px 42px;
     }
     .mark {
-      width: 22px;
-      height: 22px;
-      margin: -11px 0 0 -34px;
+      width: 20px;
+      height: 20px;
+      margin: -10px 0 0 -32px;
       font-size: 12px;
     }
     .mark.below {
-      transform: translateY(18px);
+      transform: translateY(20px);
     }
     .part {
-      margin-top: 44px;
-      font-size: 19px;
+      margin-top: 80px;
     }
     .who {
       grid-template-columns: minmax(0, 1fr);
-      gap: 18px;
+      margin-top: 28px;
     }
   }
 </style>

@@ -40,14 +40,11 @@
 
   <header>
     <a class="brand" href="/">
-      <svg viewBox="0 0 30 30" width="30" height="30" aria-hidden="true">
-        <rect width="30" height="30" rx="7" />
+      <svg viewBox="0 0 30 30" width="32" height="32" aria-hidden="true">
+        <rect width="30" height="30" rx="8" />
         <path d="M8 7h14v4H12v2h6v4h-6v2h10v4H8z" />
       </svg>
-      <span>
-        <b>Energy Panel</b>
-        <small>Energy statements for drink labels in Australia and New Zealand</small>
-      </span>
+      Energy Panel
     </a>
     <nav aria-label="Main">
       {#each places as place (place.href)}
@@ -62,7 +59,7 @@
         <span class="email">{session.account.email}</span>
         <button type="button" class="link" onclick={signOut}>Sign out</button>
       {:else if session.checked && !current('/sign-in')}
-        <a class="secondary" href="/sign-in">Sign in</a>
+        <a href="/sign-in">Sign in</a>
       {/if}
     </div>
   </header>
@@ -83,9 +80,9 @@
   .skip {
     position: absolute;
     left: 16px;
-    top: -60px;
+    top: -80px;
     z-index: 10;
-    padding: 12px 18px;
+    padding: 14px 22px;
     border-radius: 99px;
     background: var(--ink);
     color: #fff;
@@ -96,15 +93,18 @@
   header {
     display: flex;
     align-items: center;
-    gap: 28px;
-    height: 64px;
+    gap: 24px;
+    height: 88px;
     padding: 0 var(--gutter);
   }
   .brand {
     display: flex;
     flex: none;
     align-items: center;
-    gap: 11px;
+    gap: 12px;
+    font-size: 19px;
+    font-weight: 500;
+    letter-spacing: -0.015em;
     text-decoration: none;
   }
   .brand rect {
@@ -112,19 +112,6 @@
   }
   .brand path {
     fill: #fff;
-  }
-  .brand b {
-    display: block;
-    font-size: 16px;
-    font-weight: 650;
-    line-height: 1.15;
-    letter-spacing: -0.02em;
-  }
-  .brand small {
-    display: block;
-    font-size: 12.5px;
-    line-height: 1.3;
-    color: var(--muted);
   }
   nav {
     display: flex;
@@ -135,10 +122,9 @@
     display: flex;
     align-items: center;
     min-height: 44px;
-    padding: 0 13px;
-    border-radius: 9px;
-    font-size: 14px;
-    font-weight: 500;
+    padding: 0 18px;
+    border-radius: 99px;
+    font-size: 16px;
     text-decoration: none;
     white-space: nowrap;
   }
@@ -148,23 +134,25 @@
   nav a[aria-current] {
     background: var(--ground);
     color: var(--drink);
-    font-weight: 600;
   }
   nav svg {
     display: none;
-    width: 22px;
-    height: 22px;
+    width: 24px;
+    height: 24px;
     fill: none;
     stroke: currentColor;
-    stroke-width: 1.7;
+    stroke-width: 1.4;
   }
   .account {
     display: flex;
     align-items: center;
-    gap: 12px;
-    font-size: 14px;
+    gap: 16px;
+    font-size: 16px;
   }
+  .account a,
   .account .link {
+    display: flex;
+    align-items: center;
     min-height: 44px;
     white-space: nowrap;
   }
@@ -176,41 +164,43 @@
     color: var(--muted);
   }
   footer {
-    margin-top: 72px;
-    padding: 22px var(--gutter) 40px;
-    font-size: 13px;
+    margin-top: 128px;
+    padding: 0 var(--gutter) 64px;
+    font-size: var(--note);
     color: var(--muted);
   }
   footer::before {
     content: '';
     display: block;
-    margin-bottom: 22px;
+    margin-bottom: 32px;
     border-top: 1px solid var(--line);
   }
   footer p {
-    max-width: 78ch;
+    max-width: 44em;
   }
   footer p + p {
-    margin-top: 6px;
+    margin-top: 12px;
   }
 
   @media (max-width: 1080px) {
-    .brand small,
     .email {
       display: none;
+    }
+    nav a {
+      padding: 0 13px;
     }
   }
 
   /* On a phone the navigation stands at the bottom, and gives way to the buttons of a step. */
   @media (max-width: 760px) {
     .frame {
-      padding-bottom: 72px;
+      padding-bottom: 76px;
     }
     .making {
-      padding-bottom: 84px;
+      padding-bottom: 92px;
     }
     header {
-      height: 56px;
+      height: 68px;
     }
     nav {
       position: fixed;
@@ -230,14 +220,16 @@
     nav a {
       flex-direction: column;
       justify-content: center;
-      gap: 3px;
-      min-height: 58px;
+      gap: 4px;
+      min-height: 68px;
       padding: 0;
       border-radius: 0;
-      font-size: 12px;
+      font-size: 13px;
+      line-height: 1.2;
     }
     nav a[aria-current] {
       background: none;
+      font-weight: 500;
     }
     nav svg {
       display: block;
@@ -249,7 +241,8 @@
       margin-left: auto;
     }
     footer {
-      margin-top: 48px;
+      margin-top: 88px;
+      padding-bottom: 40px;
     }
   }
 </style>

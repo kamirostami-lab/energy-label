@@ -24,6 +24,6 @@ checkout and the billing portal open local test pages instead of Stripe.
 `pnpm check` includes a Poppler preflight of the PDFs; install `poppler-utils` to run it locally.
 
 IBM Plex Sans is © 2017 IBM Corp. with Reserved Font Name "Plex", used under the SIL Open Font
-License 1.1 ([packages/panel/fonts/OFL.txt](packages/panel/fonts/OFL.txt)). Host Grotesk is © 2023
-The Host Grotesk Project Authors, used on the screens under the same licence
+License 1.1 ([packages/panel/fonts/OFL.txt](packages/panel/fonts/OFL.txt)). Figtree is © 2022
+The Figtree Project Authors, used on the screens under the same licence
 ([apps/web/static/fonts/OFL.txt](apps/web/static/fonts/OFL.txt)).

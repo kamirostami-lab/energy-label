@@ -133,7 +133,7 @@
   }
   text {
     text-anchor: middle;
-    font-weight: 600;
+    font-weight: 500;
   }
   @media (prefers-reduced-motion: no-preference) {
     .band {

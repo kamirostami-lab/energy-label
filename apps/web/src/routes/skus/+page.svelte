@@ -346,80 +346,71 @@
   .bar {
     display: flex;
     flex-wrap: wrap;
-    gap: 16px;
+    gap: 28px;
     align-items: flex-end;
     justify-content: space-between;
   }
   .empty {
-    margin: 30px 0 18px;
+    margin: 48px 0 28px;
   }
   .labels {
-    margin-top: 30px;
-    border-top: 2px solid var(--ink);
+    margin-top: 56px;
+    border-top: 1px solid var(--line);
   }
   .labels li {
     display: grid;
-    grid-template-columns: 46px minmax(0, 3fr) minmax(0, 2fr) auto auto;
-    gap: 0 20px;
+    grid-template-columns: 56px minmax(0, 3fr) minmax(0, 2fr) auto auto;
+    gap: 0 28px;
     align-items: center;
-    padding: 12px 0;
+    padding: 20px 0;
     border-bottom: 1px solid var(--line);
   }
   .labels :global(svg) {
-    width: 40px;
-    height: 58px;
+    width: 56px;
+    height: 80px;
   }
   .labels h2 {
-    font-size: 15.5px;
-    line-height: 1.4;
+    font-size: 20px;
+    line-height: 1.35;
     overflow-wrap: anywhere;
   }
   .labels p {
-    font-size: 13.5px;
+    margin-top: 4px;
+    font-size: var(--note);
     color: var(--muted);
   }
   .labels .state p:first-child {
-    font-weight: 500;
     color: var(--ink);
   }
   .labels .link {
     min-height: 44px;
-    font-size: 14px;
+    font-size: var(--note);
   }
   .actions {
-    margin-top: 20px;
+    margin-top: 32px;
   }
   .saved {
-    margin-top: 12px;
-    font-weight: 500;
-    color: var(--ok);
+    margin-top: 20px;
+    color: var(--drink);
   }
   .actions .saved {
     margin-top: 0;
   }
   .account {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 420px));
-    gap: 44px 72px;
-    margin-top: 56px;
-  }
-  .account h2 {
-    padding-top: 12px;
-    border-top: 2px solid var(--ink);
-    font-size: 17px;
+    grid-template-columns: repeat(2, minmax(0, 480px));
+    gap: 72px 96px;
+    margin-top: 112px;
   }
   .quiet {
-    margin-top: 10px;
+    margin-top: 16px;
     color: var(--muted);
   }
   .account .hint {
-    margin-top: 12px;
+    margin-top: 20px;
   }
   .field .hint {
-    margin-top: 7px;
-  }
-  b {
-    font-weight: 600;
+    margin-top: 12px;
   }
   .danger {
     border-color: var(--block);
@@ -427,14 +418,17 @@
   }
 
   @media (max-width: 760px) {
+    .labels {
+      margin-top: 40px;
+    }
     .labels li {
-      grid-template-columns: 38px minmax(0, 1fr) auto;
-      gap: 2px 12px;
+      grid-template-columns: 44px minmax(0, 1fr) auto;
+      gap: 4px 16px;
     }
     .labels :global(svg) {
       grid-row: 1 / 3;
-      width: 34px;
-      height: 52px;
+      width: 44px;
+      height: 72px;
     }
     .labels .state {
       grid-row: 2;
@@ -450,6 +444,7 @@
     }
     .account {
       grid-template-columns: minmax(0, 1fr);
+      margin-top: 88px;
     }
   }
 </style>

@@ -126,54 +126,43 @@
 <style>
   .enter {
     display: grid;
-    grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
-    gap: 56px;
+    grid-template-columns: minmax(0, 440px) minmax(0, 1fr);
+    gap: 40px 96px;
     align-items: center;
-    padding-top: 36px;
+    padding-top: 32px;
   }
   h1 {
-    font-size: 32px;
+    margin-bottom: 24px;
   }
-  h1 + p {
-    margin-top: 10px;
-  }
-  p {
-    color: var(--muted);
-  }
-  b {
-    font-weight: 600;
-    color: var(--ink);
+  p b {
     overflow-wrap: anywhere;
   }
   .actions,
   .secondary {
-    margin-top: 20px;
+    margin-top: 32px;
   }
   .actions .secondary {
+    min-height: 60px;
     margin-top: 0;
   }
   form .primary {
     width: 100%;
-    margin-top: 14px;
+    margin-top: 12px;
   }
   .wrong {
-    min-height: 20px;
-    margin-top: 7px;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--block);
-  }
-  .msg.block {
+    min-height: 24px;
+    margin-top: 10px;
+    font-size: var(--note);
     color: var(--block);
   }
   .picture {
     display: flex;
     align-items: flex-end;
     justify-content: center;
-    gap: 22px;
-    height: 500px;
-    padding: 40px;
-    border-radius: 22px;
+    gap: 40px;
+    height: 600px;
+    padding: 72px 48px 64px;
+    border-radius: var(--round);
     background: var(--ground);
   }
   .picture :global(svg) {
@@ -185,16 +174,15 @@
   @media (max-width: 760px) {
     .enter {
       grid-template-columns: minmax(0, 1fr);
-      gap: 28px;
-      padding-top: 18px;
+      gap: 56px;
     }
     h1 {
-      font-size: 26px;
+      margin-bottom: 16px;
     }
     .picture {
-      height: 220px;
-      padding: 22px;
-      border-radius: 16px;
+      gap: 20px;
+      height: 264px;
+      padding: 36px 24px 32px;
     }
   }
 </style>

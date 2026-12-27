@@ -4,7 +4,6 @@
   import type { BeverageTypeId } from '@energy-panel/panel';
   import { longDate } from '$lib/account';
   import { DRINKS, vesselFor } from '$lib/drinks';
-  import Arrow from './Arrow.svelte';
   import Vessel from './Vessel.svelte';
 
   interface Props {
@@ -19,15 +18,8 @@
   let { config, example, price, selling, onchoose }: Props = $props();
 
   // All six are drawn at one scale.
-  const SPACE = { halfWidth: 56, height: 300 };
-  const intro = $derived.by(() => {
-    const from = longDate(config.complianceDate);
-    return (
-      `Alcoholic drinks packaged from ${from} must carry this statement in Australia and New Zealand. ` +
-      'Enter three numbers about your drink. Energy Panel draws the statement in the format the ' +
-      'Food Standards Code sets, ready for your printer.'
-    );
-  });
+  const SPACE = { halfWidth: 50, height: 300 };
+  const from = $derived(longDate(config.complianceDate));
 
   function choose(event: MouseEvent, id: BeverageTypeId) {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; // a new tab
@@ -37,26 +29,22 @@
 </script>
 
 <div class="hello">
-  <div>
-    <h1>The energy statement for your drink label</h1>
-    <p>{intro}</p>
-  </div>
-  <figure>
-    <figcaption>An example of the finished statement</figcaption>
-    <img src="data:image/png;base64,{example.png}" alt={example.description} />
-  </figure>
+  <h1>The energy statement for your drink label</h1>
+  <p>
+    Alcoholic drinks packaged from {from} must carry this statement in Australia and New Zealand.
+    Enter three numbers about your drink, and Energy Panel sets it in the format of the Food
+    Standards Code.
+  </p>
 </div>
 
 <h2 class="ask">What are you labelling?</h2>
 <ul class="drinks">
   {#each config.beverageTypes as type (type.id)}
     {@const drink = DRINKS[type.id]}
-    <li>
-      <a
-        href="/?drink={type.id}"
-        style:background={drink.ground}
-        onclick={(event) => choose(event, type.id)}
-      >
+    <li style:--band-alt={drink.bandAlt} style:--ground={drink.ground}>
+      <a href="/?drink={type.id}" onclick={(event) => choose(event, type.id)}>
+        <strong style:color={drink.ink}>{type.label}</strong>
+        <span class="line">{drink.usual.line}</span>
         <Vessel
           kind={vesselFor(type.id, type.packageWord)}
           {drink}
@@ -64,39 +52,61 @@
           servingMl={drink.usual.serving}
           space={SPACE}
         />
-        <strong style:color={drink.ink}>{type.label}</strong>
-        <span class="line">{drink.usual.line}</span>
-        <span class="arrow"><Arrow /></span>
       </a>
     </li>
   {/each}
 </ul>
 
-<div class="three">
+<div class="result">
+  <div>
+    <h2>The finished statement</h2>
+    <p>
+      Energy Panel works out the servings, the standard drinks and the energy in one serving. You
+      get SVG and PDF files to place on the label, and an A4 proof that shows the statement at its
+      printed size.
+    </p>
+  </div>
+  <figure>
+    <img src="data:image/png;base64,{example.png}" alt={example.description} />
+    <figcaption>Example for a 750 mL bottle of wine</figcaption>
+  </figure>
+</div>
+
+<div class="facts">
   <section>
-    <h2>You enter</h2>
-    <ul>
-      <li><b>Alcohol</b> as a percentage</li>
-      <li><b>Volume</b> of the bottle, can or cask</li>
-      <li><b>Energy</b> in kJ per 100 mL, from your laboratory or the free FSANZ calculator</li>
-    </ul>
+    <h2>What you need</h2>
+    <dl>
+      <div>
+        <dt>Alcohol</dt>
+        <dd>As a percentage, from your label or laboratory report</dd>
+      </div>
+      <div>
+        <dt>Volume</dt>
+        <dd>Of the whole bottle, can or cask</dd>
+      </div>
+      <div>
+        <dt>Energy</dt>
+        <dd>In kJ per 100 mL, from your laboratory or the free FSANZ calculator</dd>
+      </div>
+    </dl>
   </section>
   <section>
-    <h2>You get</h2>
-    <ul>
-      <li><b>SVG and PDF</b> files that your designer or printer places on the label</li>
-      <li><b>An A4 proof</b> that shows the statement at its printed size</li>
-    </ul>
-  </section>
-  <section>
-    <h2>It costs</h2>
-    <ul>
-      <li><b>Free</b> to make a statement, check it and download a preview</li>
-      <li><b>{price}</b> for one set of print-ready files, including GST</li>
-      {#if selling === false}
-        <li>Payments are not open yet.</li>
-      {/if}
-    </ul>
+    <h2>What it costs</h2>
+    <dl>
+      <div>
+        <dt>Free</dt>
+        <dd>To make a statement, check it and download a preview</dd>
+      </div>
+      <div>
+        <dt>{price}</dt>
+        <dd>
+          For one set of print-ready files, including GST.
+          {#if selling === false}
+            Payments are not open yet.
+          {/if}
+        </dd>
+      </div>
+    </dl>
     <a class="secondary" href="/billing">See all prices</a>
   </section>
 </div>
@@ -105,107 +115,118 @@
   .hello {
     display: grid;
     grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-    gap: 20px 56px;
-    align-items: center;
-    padding-top: 40px;
+    gap: 24px 64px;
+    align-items: end;
+    padding-top: 56px;
   }
   h1 {
-    max-width: 15ch;
-    font-size: 44px;
-    line-height: 1.04;
-    letter-spacing: -0.032em;
+    max-width: 9.6em;
+    font-size: var(--display);
+    line-height: 1.02;
+    letter-spacing: -0.038em;
   }
   .hello p {
-    max-width: 52ch;
-    margin-top: 18px;
-    font-size: 16px;
-    color: var(--muted);
+    max-width: 30em;
+    padding-bottom: 6px;
+    font-size: 19px;
+  }
+  .ask {
+    margin-top: 80px;
+  }
+  /* One shelf: six fields of colour, and every container on the same ground. */
+  .drinks {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    margin-top: 24px;
+    border-radius: var(--round);
+    overflow: hidden;
+  }
+  .drinks a {
+    display: flex;
+    flex-direction: column;
+    height: 448px;
+    padding: 24px 20px 28px 24px;
+    background: var(--ground);
+    text-decoration: none;
+  }
+  .drinks a:hover {
+    background: color-mix(in srgb, var(--ground), var(--band-alt) 28%);
+  }
+  .drinks a:focus-visible {
+    outline-offset: -5px;
+    border-radius: var(--round);
+  }
+  .drinks a > :global(svg) {
+    width: 100%;
+    height: 288px;
+    margin-top: auto;
+  }
+  strong {
+    font-size: 20px;
+    line-height: 1.2;
+    letter-spacing: -0.015em;
+  }
+  .line {
+    max-width: 9em;
+    margin-top: 6px;
+    font-size: var(--note);
+    line-height: 1.35;
+  }
+  .result {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 32px 64px;
+    align-items: center;
+    margin-top: 128px;
+  }
+  .result h2,
+  .facts h2 {
+    font-size: var(--title);
+    line-height: 1.08;
+    letter-spacing: -0.03em;
+  }
+  .result p {
+    max-width: 30em;
+    margin-top: 24px;
   }
   figure {
-    padding-top: 12px;
-    border-top: 2px solid var(--ink);
-    font-size: 13px;
-    color: var(--muted);
+    padding: 64px 72px 28px;
+    border-radius: var(--round);
+    background: var(--ground);
   }
   figure img {
     display: block;
     width: 100%;
     height: auto;
-    margin-top: 12px;
+    background: #fff;
   }
-  .ask {
-    margin-top: 40px;
-    font-size: 17px;
+  figcaption {
+    margin-top: 36px;
+    font-size: var(--note);
+    color: var(--drink);
   }
-  .drinks {
+  .facts {
     display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 12px;
-    margin-top: 16px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 72px 64px;
+    margin-top: 128px;
   }
-  .drinks a {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    height: 352px;
-    padding: 18px 16px 16px;
-    border-radius: 18px;
-    text-decoration: none;
+  dl {
+    margin: 32px 0;
   }
-  .drinks a:hover {
-    outline: 2px solid var(--ink);
+  dl div {
+    display: grid;
+    grid-template-columns: 104px minmax(0, 1fr);
+    gap: 16px;
+    padding: 18px 0;
+    border-top: 1px solid var(--line);
   }
-  .drinks a > :global(svg) {
-    width: 100%;
-    height: 256px;
-    margin: auto 0 16px;
+  dt {
+    font-weight: 500;
   }
-  strong {
-    font-size: 16px;
-    font-weight: 600;
-    line-height: 1.2;
-    letter-spacing: -0.01em;
-  }
-  .line {
-    min-height: 35px;
-    margin-top: 2px;
-    padding-right: 36px;
-    font-size: 13px;
-    line-height: 1.35;
+  dd {
+    max-width: 26em;
     color: var(--muted);
-  }
-  .arrow {
-    position: absolute;
-    right: 14px;
-    bottom: 18px;
-    display: grid;
-    place-items: center;
-    width: 30px;
-    height: 30px;
-    border-radius: 50%;
-    background: var(--ink);
-    color: #fff;
-  }
-  .three {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 28px 48px;
-    margin-top: 64px;
-  }
-  .three h2 {
-    margin-bottom: 14px;
-    padding-bottom: 12px;
-    border-bottom: 2px solid var(--ink);
-    font-size: 17px;
-  }
-  .three li {
-    padding: 4px 0;
-  }
-  b {
-    font-weight: 600;
-  }
-  .three .secondary {
-    margin-top: 14px;
   }
 
   @media (max-width: 1080px) {
@@ -213,73 +234,62 @@
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
     .drinks a {
-      height: 300px;
+      height: 344px;
     }
     .drinks a > :global(svg) {
-      height: 204px;
+      height: 216px;
+    }
+    figure {
+      padding: 40px 40px 24px;
     }
   }
   @media (max-width: 760px) {
     .hello {
       grid-template-columns: minmax(0, 1fr);
-      gap: 12px;
-      padding-top: 18px;
-    }
-    h1 {
-      font-size: 31px;
+      gap: 20px;
+      padding-top: 28px;
     }
     .hello p {
-      margin-top: 12px;
-      font-size: 15px;
-    }
-    figure {
-      display: grid;
-      grid-template-columns: 78px minmax(0, 1fr);
-      gap: 14px;
-      align-items: start;
-      padding-top: 10px;
-      font-size: 12.5px;
-      line-height: 1.35;
-    }
-    figure img {
-      margin-top: 2px;
+      padding: 0;
+      font-size: 18px;
     }
     .ask {
-      margin-top: 24px;
-      font-size: 16px;
+      margin-top: 48px;
     }
     .drinks {
-      gap: 8px;
-      margin-top: 12px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      margin-top: 20px;
     }
     .drinks a {
-      height: 206px;
-      padding: 12px 11px 11px;
-      border-radius: 14px;
+      height: 276px;
+      padding: 20px 14px 20px 18px;
     }
     .drinks a > :global(svg) {
-      height: 122px;
-      margin-bottom: 10px;
+      height: 164px;
     }
-    strong {
-      font-size: 14px;
-    }
-    .line {
-      min-height: 33px;
-      padding-right: 0;
-      font-size: 12px;
-    }
-    .arrow {
-      top: 9px;
-      right: 9px;
-      bottom: auto;
-      width: 24px;
-      height: 24px;
-    }
-    .three {
+    .result {
       grid-template-columns: minmax(0, 1fr);
-      gap: 32px;
-      margin-top: 44px;
+      margin-top: 88px;
+    }
+    .result p {
+      margin-top: 16px;
+    }
+    figure {
+      margin: 0 -4px;
+      padding: 28px 20px 16px;
+    }
+    figcaption {
+      margin-top: 20px;
+    }
+    .facts {
+      grid-template-columns: minmax(0, 1fr);
+      margin-top: 88px;
+    }
+    dl {
+      margin: 24px 0;
+    }
+    dl div {
+      grid-template-columns: 84px minmax(0, 1fr);
     }
   }
 </style>

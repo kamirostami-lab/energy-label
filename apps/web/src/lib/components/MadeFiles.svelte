@@ -34,26 +34,23 @@
 
 <style>
   section {
-    margin-top: 26px;
-  }
-  h2 {
-    font-size: 16px;
+    margin-top: 40px;
   }
   ul {
-    margin: 8px 0 12px;
+    margin: 16px 0 24px;
   }
   li {
     display: flex;
     flex-wrap: wrap;
-    gap: 0 10px;
-    padding: 5px 0;
-    font-size: 14px;
+    gap: 0 12px;
+    padding: 8px 0;
+    font-size: 16px;
   }
   a {
     overflow-wrap: anywhere;
   }
   span {
-    font-size: 13px;
+    font-size: var(--note);
     color: var(--muted);
   }
 </style>

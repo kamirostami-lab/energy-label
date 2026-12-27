@@ -1275,39 +1275,39 @@
 <style>
   .make {
     display: grid;
-    grid-template-columns: minmax(0, 440px) minmax(0, 1fr);
-    gap: 0 48px;
+    grid-template-columns: minmax(0, 448px) minmax(0, 1fr);
+    gap: 0 64px;
     align-items: start;
-    padding-top: 12px;
+    padding-top: 16px;
   }
   .stage {
     position: sticky;
-    top: 12px;
+    top: 16px;
   }
   h1 {
-    margin-top: 30px;
-    font-size: 25px;
+    margin: 56px 0 40px;
   }
   .lead {
-    margin-top: 8px;
-    color: var(--muted);
+    margin-top: -24px;
   }
   .two {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 0 14px;
+    gap: 0 16px;
   }
   .more {
-    margin-top: 22px;
+    margin-top: 40px;
     border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+  }
+  .more[open] {
+    padding-bottom: 28px;
   }
   summary {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    min-height: 48px;
-    font-size: 14px;
-    font-weight: 500;
+    min-height: 64px;
     list-style: none;
     cursor: pointer;
   }
@@ -1316,25 +1316,26 @@
   }
   summary::after {
     content: '+';
-    font-size: 22px;
-    font-weight: 400;
+    font-size: 26px;
   }
   .more[open] summary::after {
     content: '\2013';
   }
+  .more .hint {
+    margin-top: 0;
+  }
   .tick {
     display: flex;
-    gap: 12px;
+    gap: 14px;
     align-items: flex-start;
     min-height: 44px;
-    margin-top: 14px;
-    font-size: 14px;
+    margin-top: 20px;
     cursor: pointer;
   }
   .tick input {
     flex: none;
-    width: 22px;
-    height: 22px;
+    width: 24px;
+    height: 24px;
     margin: 0;
     accent-color: var(--drink);
   }
@@ -1342,47 +1343,47 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 12px;
-    margin-top: 30px;
+    gap: 16px;
+    margin-top: 48px;
+  }
+  .next .secondary {
+    min-height: 60px;
+    padding: 0 26px;
+    font-size: var(--text);
   }
   .next .primary {
     margin-left: auto;
   }
   .saved {
-    font-size: 13.5px;
+    font-size: var(--note);
     color: var(--muted);
   }
   .ways {
-    margin-top: 26px;
+    margin-top: 48px;
     border-top: 1px solid var(--line);
   }
   .ways li {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 4px 16px;
-    align-items: center;
-    padding: 18px 0;
+    gap: 20px;
+    justify-items: start;
+    padding: 28px 0 32px;
     border-bottom: 1px solid var(--line);
   }
-  h2 {
-    font-size: 16px;
-  }
   .ways ~ .hint {
-    margin-top: 14px;
+    margin-top: 24px;
   }
   .ways p {
-    margin-top: 3px;
-    font-size: 13.5px;
+    margin-top: 8px;
     color: var(--muted);
   }
-  @media (max-width: 1080px) {
+  @media (max-width: 1240px) {
     .make {
-      grid-template-columns: minmax(0, 400px) minmax(0, 1fr);
-      gap: 0 28px;
+      grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
+      gap: 0 40px;
     }
   }
 
-  /* On a phone: the steps, the label so far, then the questions. */
+  /* On a phone: the steps, the title, the label so far, then the questions. */
   @media (max-width: 760px) {
     .make {
       display: flex;
@@ -1390,30 +1391,27 @@
       align-items: stretch;
       padding-top: 4px;
     }
-    .make > * {
-      width: 100%;
-    }
-    .work {
+    .work,
+    .step {
       display: contents;
-    }
-    .steps {
-      order: 1;
     }
     .stage {
       position: static;
-      order: 2;
-      margin-top: 14px;
+      order: 1;
     }
-    .step {
-      order: 3;
+    .step > :global(*) {
+      order: 2;
+    }
+    .step > h1 {
+      order: 0;
+      margin: 36px 0 24px;
+    }
+    .lead {
+      margin-top: 28px;
     }
     /* What is still missing comes first; the rest of the list waits for the last step. */
     .stage:not(.last) :global(.checks .done ~ .done) {
       display: none;
-    }
-    h1 {
-      margin-top: 22px;
-      font-size: 21px;
     }
     .next {
       position: fixed;
@@ -1421,14 +1419,23 @@
       left: 0;
       right: 0;
       bottom: 0;
+      flex-wrap: nowrap;
+      gap: 12px;
       margin: 0;
-      padding: 10px 18px calc(10px + env(safe-area-inset-bottom, 0px));
+      padding: 12px 20px calc(12px + env(safe-area-inset-bottom, 0px));
       border-top: 1px solid var(--line);
       background: var(--paper);
     }
+    .next .secondary {
+      padding: 0 20px;
+      font-size: 16px;
+    }
     .next .primary {
       flex: 1;
-      padding: 0 14px;
+      padding: 0 16px;
+    }
+    .ways .primary {
+      width: 100%;
     }
   }
 </style>

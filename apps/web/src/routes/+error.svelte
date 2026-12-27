@@ -22,11 +22,8 @@
 <style>
   main {
     display: grid;
-    gap: 14px;
+    gap: 24px;
     justify-items: start;
-    padding-top: 40px;
-  }
-  h1 {
-    font-size: 32px;
+    padding-top: 64px;
   }
 </style>

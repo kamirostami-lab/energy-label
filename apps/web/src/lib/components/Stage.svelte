@@ -185,37 +185,37 @@
 <style>
   aside {
     display: grid;
-    grid-template-columns: minmax(0, 38fr) minmax(0, 62fr);
+    grid-template-columns: minmax(0, 36fr) minmax(0, 64fr);
     grid-template-rows: 1fr auto;
-    min-height: 612px;
-    border-radius: 22px;
+    gap: 36px 24px;
+    min-height: min(720px, max(620px, calc(100vh - 120px)));
+    padding: 44px;
+    border-radius: var(--round);
     background: var(--ground);
-    overflow: hidden;
   }
   .glass {
     display: flex;
     align-items: flex-end;
     justify-content: center;
-    padding: 34px 0 26px 26px;
   }
   .glass :global(svg) {
     width: 100%;
-    height: 520px;
+    height: 100%;
+    max-height: 560px;
   }
   .sheet {
     display: flex;
     flex-direction: column;
-    padding: 34px 34px 26px 14px;
   }
   h2 {
-    font-size: 14px;
+    font-size: var(--text);
     letter-spacing: 0;
     color: var(--drink);
   }
   .art {
-    margin-top: 14px;
-    padding: 18px;
-    border-radius: 4px;
+    margin-top: 16px;
+    padding: 20px;
+    border-radius: 6px;
     background: #fff;
   }
   .art.dark {
@@ -248,7 +248,8 @@
   .columns {
     padding: 0 1.8cqw;
     font:
-      4.5cqw/1.22 Arial,
+      4.5cqw/1.22 'IBM Plex Sans',
+      Arial,
       Helvetica,
       sans-serif;
   }
@@ -269,74 +270,66 @@
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 0 12px;
-    margin-top: 6px;
-    font-size: 13px;
-    color: var(--muted);
+    gap: 0 16px;
+    margin-top: 8px;
+    font-size: var(--note);
   }
   .size .link {
-    min-height: 32px;
-    font-size: 13px;
-    color: var(--ink);
+    min-height: 36px;
   }
+  /* The three figures, a line each, down to the ground the container stands on. */
   dl {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0 18px;
     margin-top: auto;
-    padding-top: 26px;
+    padding-top: 24px;
   }
   dl div {
-    padding-top: 9px;
-    border-top: 2px solid var(--drink);
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 12px 0;
+    border-top: 1px solid color-mix(in srgb, var(--ground), var(--drink) 28%);
   }
-  dt {
-    min-height: 34px;
-    font-size: 13px;
-    line-height: 1.3;
-    color: var(--muted);
+  dl div:last-child {
+    padding-bottom: 0;
   }
   dd {
-    font-size: 25px;
-    font-weight: 600;
-    line-height: 1.2;
+    font-size: 34px;
+    line-height: 1.15;
     letter-spacing: -0.03em;
-    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
   dd small {
-    font-size: 13.5px;
-    font-weight: 500;
+    font-size: var(--text);
     letter-spacing: 0;
   }
   .checks {
     grid-column: 1 / 3;
-    padding: 0 34px 24px;
-    font-size: 13.5px;
-    line-height: 1.45;
+    font-size: 16px;
   }
   li {
     display: grid;
-    grid-template-columns: 18px minmax(0, 1fr);
-    gap: 10px;
+    grid-template-columns: 20px minmax(0, 1fr);
+    gap: 12px;
     padding: 5px 0;
   }
   li:not([class]) {
     display: block;
   }
   li svg {
-    width: 18px;
-    height: 18px;
-    margin-top: 1px;
+    width: 20px;
+    height: 20px;
+    margin-top: 2px;
     fill: none;
     stroke: var(--drink);
-    stroke-width: 1.6;
+    stroke-width: 1.4;
   }
   .done circle {
     fill: var(--drink);
   }
   .done path {
     stroke: #fff;
-    stroke-width: 2;
+    stroke-width: 1.8;
   }
   .look circle {
     fill: #ffd21f;
@@ -344,7 +337,7 @@
   }
   .look path {
     stroke: #15161a;
-    stroke-width: 2;
+    stroke-width: 1.8;
   }
   .stop circle {
     fill: var(--block);
@@ -352,101 +345,68 @@
   }
   .stop path {
     stroke: #fff;
-    stroke-width: 2;
+    stroke-width: 1.8;
   }
   .failed {
     grid-column: 1 / 3;
-    margin: 0 34px 24px;
+    margin: 0;
+    background: #fff;
   }
 
   @media (max-width: 1080px) {
     aside {
       grid-template-columns: minmax(0, 1fr);
+      gap: 28px;
       min-height: 0;
-    }
-    .glass {
-      padding: 26px 26px 0;
+      padding: 28px;
     }
     .glass :global(svg) {
       height: 280px;
     }
-    .sheet {
-      padding: 22px 24px;
-    }
-    .checks {
-      grid-column: 1 / 2;
-      padding: 0 24px 20px;
-    }
+    .checks,
     .failed {
       grid-column: 1 / 2;
-      margin: 0 24px 20px;
     }
   }
 
-  /* On a phone the label stands above the step, so it is kept to a third of the screen. */
+  /* On a phone the label stands above the questions: the container, the statement and one line. */
   @media (max-width: 760px) {
-    /* Too small to read here; the servings stand beside the drawing. */
+    /* Too small to read here; the servings stand on the statement. */
     .glass :global(text) {
       display: none;
     }
     aside {
-      grid-template-columns: 86px minmax(0, 1fr);
-      border-radius: 16px;
-    }
-    .glass {
-      padding: 14px 0 14px 12px;
+      grid-template-columns: 64px minmax(0, 1fr);
+      gap: 18px 16px;
+      padding: 20px;
     }
     .glass :global(svg) {
-      height: 164px;
+      height: 156px;
     }
     .sheet {
-      padding: 14px 14px 14px 10px;
+      justify-content: center;
     }
-    h2 {
+    h2,
+    dl {
       display: none;
     }
     .art {
       margin-top: 0;
-      padding: 9px;
+      padding: 10px;
     }
     .size {
-      margin-top: 2px;
-      font-size: 12px;
-    }
-    .size .link {
-      min-height: 28px;
-      font-size: 12px;
-    }
-    dl {
-      gap: 0 10px;
-      padding-top: 8px;
-    }
-    dl div {
-      padding-top: 5px;
-      border-top-width: 1.5px;
-    }
-    dt {
-      min-height: 0;
-      font-size: 11.5px;
-    }
-    dd {
-      font-size: 17px;
-    }
-    dd small {
-      font-size: 11.5px;
+      margin-top: 4px;
+      font-size: 14px;
     }
     .checks {
       grid-column: 1 / 3;
-      padding: 8px 14px;
-      border: 1px solid var(--line);
-      border-top: 0;
-      border-radius: 0 0 16px 16px;
-      background: #fff;
-      font-size: 13px;
+      font-size: var(--note);
+    }
+    li {
+      padding: 2px 0;
     }
     .failed {
       grid-column: 1 / 3;
-      margin: 12px;
     }
   }
 </style>

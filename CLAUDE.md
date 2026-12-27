@@ -175,20 +175,27 @@ The interface follows the design brief of 27 December 2026 (decision D13).
   `--drink`, `--band`, `--band-alt` and `--ground`. Everything else is black, white and grey. Red is
   for a value to correct. A test holds the families to WCAG AA.
 - **Four shapes, one meaning each**: a black pill (`.primary`) leads on and appears once in a step;
-  an outlined pill (`.secondary`) is any other action; a white box (`Field.svelte`) takes a typed
-  value; a grey bar (`Choice.svelte`) offers a choice.
+  an outlined pill (`.secondary`) is any other action; a box (`Field.svelte`) takes a typed value;
+  small pills (`Choice.svelte`) offer a choice, and the chosen one wears the drink's colour.
 - **Steps**: Drink, Serving, Panel, Files. The address names the step (`/#serving`), so Back and
   Forward move between them; the values stay in the tab (`sessionStorage`) across a reload. "Next"
   checks the step from the form alone (`gaps`), and the API's findings then have the last word.
-- **Phones** (760 px and narrower): the label so far stands above the questions, and the step's
-  buttons stand at the bottom where the navigation otherwise is.
+- **The first screen** sets the six drinks on one shelf, with every container on the same ground.
+- **Phones** (760 px and narrower): the title of the step comes first, then the label so far and the
+  questions, and the step's buttons stand at the bottom where the navigation otherwise is.
 - **Words**: a SKU is called a label on screen. Servings per package and Cal are worked out, never
   asked for; a label saved with typed ones says so and offers the calculated figures.
 - **The standard** (`/standard`) explains the statement line by line from the rules file, on the same
   example image as the first screen. **Prices** (`/billing`) reads Stripe's prices and shows the
   listed ones (D2) until they are set up.
-- **Typeface**: Host Grotesk, served from `static/fonts` (the policy in `svelte.config.js` allows no
-  other origin). The statement itself keeps IBM Plex Sans (D4).
+- **Type**: Figtree in two weights, regular for headings and text and medium for names and labels,
+  and in five sizes set in `app.css` (`--display`, `--title`, `--head`, `--text`, `--note`). It is
+  served from `static/fonts` (the policy in `svelte.config.js` allows no other origin). The statement
+  keeps IBM Plex Sans (D4), also while numbers are missing.
+- **Space** comes in steps of 8. A screen has one title, and each group of it stands 32 px or more
+  from the next.
+- **Installing**: `static/manifest.webmanifest` and the icons beside it let a phone install the app.
+  There is no service worker, so it needs a connection.
 
 ## How the generator works
 
@@ -385,7 +392,7 @@ Defaults apply until Kami records otherwise.
 | D10 | Sign-in email sender    | to be decided; sign-in shows "not available yet" (Kami) | go-live   |
 | D11 | Plans                   | unlimited exports; Printer plan from session 6 (Kami)   | session 5 |
 | D12 | Storage of files        | previews 90 days, print-ready seven years (default)     | go-live   |
-| D13 | Interface               | bands as servings, colour by drink (Kami, 27 Dec 2026)  | go-live   |
+| D13 | Interface               | bands as servings, colour by drink (Kami, 28 Dec 2026)  | go-live   |
 
 ## Open items
 

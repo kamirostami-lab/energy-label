@@ -243,80 +243,75 @@
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     grid-template-rows: repeat(8, auto);
-    gap: 0 48px;
-    margin-top: 34px;
+    gap: 0 64px;
+    margin-top: 72px;
   }
   .offers li {
     display: grid;
     grid-row: span 8;
     grid-template-rows: subgrid;
-    border-top: 2px solid var(--ink);
   }
   .offers h2 {
-    padding-top: 14px;
-    font-size: 16px;
+    font-size: 20px;
+    color: var(--drink);
   }
   .price {
-    padding: 2px 0 16px;
-    font-size: 27px;
-    font-weight: 600;
-    line-height: 1.25;
+    padding: 12px 0 36px;
+    font-size: var(--title);
+    line-height: 1.1;
     letter-spacing: -0.03em;
   }
   .fact {
-    padding: 12px 0;
+    padding: 16px 0;
     border-top: 1px solid var(--line);
-    font-size: 14.5px;
   }
   .action {
-    padding-top: 18px;
+    padding-top: 28px;
     border-top: 1px solid var(--line);
   }
   .terms {
-    margin-top: 24px;
-    font-size: 13.5px;
+    margin-top: 48px;
     color: var(--muted);
   }
   .head .terms {
-    margin-top: 2px;
-    font-size: 15px;
+    margin-top: 4px;
   }
   .current {
-    font-weight: 600;
-    color: var(--ok);
+    font-weight: 500;
+    color: var(--drink);
   }
   section {
-    max-width: 420px;
-    margin-top: 48px;
-  }
-  section h2 {
-    padding-top: 12px;
-    border-top: 2px solid var(--ink);
-    font-size: 17px;
+    max-width: 480px;
+    margin-top: 88px;
   }
   section ul {
-    margin: 10px 0 16px;
+    margin: 20px 0 28px;
   }
   section li {
-    padding: 3px 0;
-  }
-  b {
-    font-weight: 600;
+    padding: 4px 0;
   }
 
+  @media (max-width: 1080px) {
+    .offers {
+      gap: 0 32px;
+    }
+  }
   @media (max-width: 760px) {
     .offers {
       grid-template-columns: minmax(0, 1fr);
       grid-template-rows: none;
-      gap: 34px;
+      gap: 72px;
+      margin-top: 56px;
     }
     .offers li {
       grid-row: auto;
       grid-template-rows: none;
     }
+    .price {
+      padding-bottom: 24px;
+    }
     .fact {
-      padding: 8px 0;
-      font-size: 14px;
+      padding: 14px 0;
     }
   }
 </style>

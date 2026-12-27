@@ -19,6 +19,25 @@ test('explains the statement line by line and leads to making one', async ({ pag
   await expect(page.getByRole('heading', { name: 'What are you labelling?' })).toBeVisible();
 });
 
+test('can be installed on a phone', async ({ page, request }) => {
+  await page.goto('/');
+  const href = await page.locator('link[rel="manifest"]').getAttribute('href');
+  const response = await request.get(href!);
+  expect(response.ok()).toBe(true);
+  const manifest = (await response.json()) as {
+    name: string;
+    display: string;
+    icons: Array<{ src: string; sizes: string }>;
+  };
+  expect(manifest).toMatchObject({ name: 'Energy Panel', display: 'standalone' });
+  expect(manifest.icons.map((icon) => icon.sizes)).toEqual(
+    expect.arrayContaining(['192x192', '512x512']),
+  );
+  for (const icon of manifest.icons) {
+    expect((await request.get(icon.src)).headers()['content-type']).toContain('image/png');
+  }
+});
+
 for (const [name, viewport] of [
   ['a desktop', { width: 1280, height: 800 }],
   ['a phone', { width: 390, height: 844 }],
