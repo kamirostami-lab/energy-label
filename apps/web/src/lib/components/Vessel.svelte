@@ -38,7 +38,8 @@
     const levels = servingLevels(shape, totalMl, servingMl);
     return levels.slice(1).map((top, i) => ({ top, height: top - levels[i]! }));
   });
-  const textSize = $derived(shape.height / 27);
+  // A tall container fills the height it is given, and a wide one fills the width.
+  const textSize = $derived(Math.max(shape.height / 27, half / 5));
   const numbers = $derived.by(() => {
     if (!marks || !totalMl || !servingMl) return [];
     const last = bands.length - 1;

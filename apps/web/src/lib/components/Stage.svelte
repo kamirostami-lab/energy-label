@@ -231,7 +231,7 @@
     grid-template-columns: auto auto;
     justify-content: start;
     gap: 1mm;
-    padding: 0 3mm 1.5mm 0;
+    padding: 0 3mm 3.5mm 0;
   }
   .measured img {
     display: block;
