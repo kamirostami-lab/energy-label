@@ -143,9 +143,12 @@
     stroke: currentColor;
     stroke-width: 1.4;
   }
+  /* As wide as "Sign in", so the menu does not move when it appears. */
   .account {
     display: flex;
     align-items: center;
+    justify-content: flex-end;
+    min-width: 49px;
     gap: 16px;
     font-size: 16px;
   }

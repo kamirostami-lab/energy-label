@@ -99,6 +99,11 @@ fieldset {
   border: 0;
 }
 
+p,
+dd {
+  text-wrap: pretty;
+}
+
 h1 {
   font-size: var(--title);
   font-weight: 400;

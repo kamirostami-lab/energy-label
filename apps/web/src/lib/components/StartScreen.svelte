@@ -19,7 +19,11 @@
 
   // All six are drawn at one scale.
   const SPACE = { halfWidth: 50, height: 300 };
-  const from = $derived(longDate(config.complianceDate));
+  const intro = $derived(
+    `Alcoholic drinks packaged from ${longDate(config.complianceDate)} must carry this statement in ` +
+      'Australia and New Zealand. Enter three numbers about your drink, and Energy Panel sets it in ' +
+      'the format of the Food Standards Code.',
+  );
   const offer = $derived(
     'For one set of print-ready files, including GST.' +
       (selling === false ? ' Payments are not open yet.' : ''),
@@ -34,11 +38,7 @@
 
 <div class="hello">
   <h1>The energy statement for your drink label</h1>
-  <p>
-    Alcoholic drinks packaged from {from} must carry this statement in Australia and New Zealand.
-    Enter three numbers about your drink, and Energy Panel sets it in the format of the Food
-    Standards Code.
-  </p>
+  <p>{intro}</p>
 </div>
 
 <h2 class="ask">What are you labelling?</h2>
