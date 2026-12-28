@@ -147,7 +147,7 @@
       {#each figures as figure (figure.name)}
         <div>
           <dt>{figure.name}</dt>
-          <dd>
+          <dd class:none={!figure.value}>
             {figure.value ?? '–'}
             {#if figure.value && figure.unit}
               <small>{figure.unit}</small>
@@ -186,9 +186,7 @@
   aside {
     display: grid;
     grid-template-columns: minmax(0, 36fr) minmax(0, 64fr);
-    grid-template-rows: 1fr auto;
     gap: 36px 24px;
-    min-height: min(720px, max(620px, calc(100vh - 120px)));
     padding: 44px;
     border-radius: var(--round);
     background: var(--ground);
@@ -200,8 +198,7 @@
   }
   .glass :global(svg) {
     width: 100%;
-    height: 100%;
-    max-height: 560px;
+    height: 500px;
   }
   .sheet {
     display: flex;
@@ -287,7 +284,7 @@
     align-items: baseline;
     justify-content: space-between;
     gap: 16px;
-    padding: 12px 0;
+    padding: 16px 0;
     border-top: 1px solid color-mix(in srgb, var(--ground), var(--drink) 28%);
   }
   dl div:last-child {
@@ -298,6 +295,9 @@
     line-height: 1.15;
     letter-spacing: -0.03em;
     white-space: nowrap;
+  }
+  .none {
+    color: color-mix(in srgb, var(--ground), var(--drink) 45%);
   }
   dd small {
     font-size: var(--text);
@@ -357,7 +357,6 @@
     aside {
       grid-template-columns: minmax(0, 1fr);
       gap: 28px;
-      min-height: 0;
       padding: 28px;
     }
     .glass :global(svg) {

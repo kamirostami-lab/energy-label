@@ -200,7 +200,6 @@
       margin-top: 40px;
     }
     figure {
-      margin: 0 -4px;
       padding: 28px 18px 52px 42px;
     }
     .mark {

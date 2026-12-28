@@ -20,6 +20,10 @@
   // All six are drawn at one scale.
   const SPACE = { halfWidth: 50, height: 300 };
   const from = $derived(longDate(config.complianceDate));
+  const offer = $derived(
+    'For one set of print-ready files, including GST.' +
+      (selling === false ? ' Payments are not open yet.' : ''),
+  );
 
   function choose(event: MouseEvent, id: BeverageTypeId) {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; // a new tab
@@ -99,12 +103,7 @@
       </div>
       <div>
         <dt>{price}</dt>
-        <dd>
-          For one set of print-ready files, including GST.
-          {#if selling === false}
-            Payments are not open yet.
-          {/if}
-        </dd>
+        <dd>{offer}</dd>
       </div>
     </dl>
     <a class="secondary" href="/billing">See all prices</a>
@@ -275,7 +274,6 @@
       margin-top: 16px;
     }
     figure {
-      margin: 0 -4px;
       padding: 28px 20px 16px;
     }
     figcaption {
