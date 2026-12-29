@@ -39,9 +39,6 @@ export interface GeneratorConfig {
     servingsPer: string;
     servingSize: string;
     headings: string[];
-    energy: string;
-    /** "mL" and "kJ" */
-    units: { serving: string; energy: string };
   };
 }
 
@@ -49,8 +46,6 @@ export interface GeneratorConfig {
 export interface GeneratorExample {
   /** Base64. */
   png: string;
-  widthMm: number;
-  heightMm: number;
   description: string;
   /**
    * Where its four values stand, in per cent of the image, for the page that explains them: the
@@ -83,8 +78,6 @@ export function generatorConfig(rules: EnergyStatementRules): GeneratorConfig {
       servingsPer: v.labels.servings_per_package,
       servingSize: v.labels.serving_size,
       headings: [v.column_headings.per_serving, v.column_headings.per_100ml],
-      energy: v.labels.energy,
-      units: { serving: v.serving_size_unit, energy: v.energy_units.required },
     },
   };
 }
@@ -95,8 +88,8 @@ const EXAMPLE: StatementInputs = {
   serving_ml: 100,
   kj_per_100ml: 330,
 };
-/** Sharp at twice the size the first screen shows it on a computer. */
-const EXAMPLE_PX_PER_MM = 24;
+/** Sharp at twice the size the first screen shows it. */
+const EXAMPLE_PX_PER_MM = 16;
 
 /**
  * The example statement: a 750 mL bottle of wine. It carries no PREVIEW mark because its values
@@ -113,8 +106,6 @@ export function generatorExample(rules: EnergyStatementRules): GeneratorExample 
   );
   return {
     png: base64(encodeGreyPng(image, EXAMPLE_PX_PER_MM)),
-    widthMm: width,
-    heightMm: height,
     description: describePanel(plan.content),
     values,
   };

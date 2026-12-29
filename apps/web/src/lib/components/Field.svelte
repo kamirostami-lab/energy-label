@@ -1,7 +1,4 @@
-<!--
-  One row of a form: what is asked for at the left, and at the right the tinted box that takes it,
-  with its unit inside. Numbers are set large; text such as a name gets more room.
--->
+<!-- A labelled box that takes a typed value, with its unit inside and its messages under it. -->
 <script lang="ts">
   import type { Message } from '$lib/request';
   import type { Snippet } from 'svelte';
@@ -18,9 +15,6 @@
     messages?: Message[];
     /** Id of the messages, where another part of the screen refers to them. */
     messagesId?: string;
-    /** The place on the statement this value prints at (the red line leads there). */
-    spot?: string;
-    /** Where the value comes from. */
     children?: Snippet;
   }
   let {
@@ -31,7 +25,6 @@
     text = false,
     messages = [],
     messagesId = `${id}-msg`,
-    spot,
     children,
     ...rest
   }: Props = $props();
@@ -42,13 +35,8 @@
   );
 </script>
 
-<div class="row" class:text data-row={spot}>
-  <div>
-    <label for={id}>{label}</label>
-    {#if children}
-      <p class="from" id="{id}-hint">{@render children()}</p>
-    {/if}
-  </div>
+<div class="field">
+  <label for={id}>{label}</label>
   <span class="box" class:wrong>
     <input
       autocomplete="off"
@@ -64,80 +52,8 @@
       <span class="unit" id="{id}-unit">{unit}</span>
     {/if}
   </span>
+  {#if children}
+    <p class="hint" id="{id}-hint">{@render children()}</p>
+  {/if}
   <Messages id={messagesId} {messages} />
 </div>
-
-<style>
-  .row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 190px;
-    gap: 0 14px;
-    align-items: center;
-    padding: 12px 0;
-    border-bottom: 1px solid var(--ink);
-  }
-  .row.text {
-    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-  }
-  .row > :global(.messages) {
-    grid-column: 1 / -1;
-  }
-  label {
-    font-weight: 500;
-  }
-  .from {
-    font-size: 14px;
-    line-height: 1.35;
-    color: var(--mid);
-  }
-  .box {
-    display: flex;
-    align-items: baseline;
-    height: 60px;
-    padding: 0 12px 0 10px;
-    background: var(--tint);
-    box-shadow: inset 0 -1px 0 var(--red);
-  }
-  .box input {
-    flex: 1 1 0;
-    width: 0;
-    height: 60px;
-    padding: 0;
-    background: none;
-    box-shadow: none;
-    font-family: var(--serif);
-    font-size: 36px;
-    letter-spacing: -0.01em;
-  }
-  .text .box input {
-    font-family: var(--font);
-    font-size: 18px;
-    letter-spacing: 0;
-  }
-  .unit {
-    flex: none;
-    font-size: 14px;
-    color: var(--mid);
-    white-space: nowrap;
-  }
-  .box:focus-within {
-    box-shadow: inset 0 0 0 2px var(--ink);
-  }
-  .box.wrong {
-    box-shadow: inset 0 0 0 2px var(--block);
-  }
-
-  @media (max-width: 899px) {
-    .row {
-      grid-template-columns: minmax(0, 1fr) 158px;
-      padding: 9px 0;
-    }
-    .box,
-    .box input {
-      height: 54px;
-    }
-    .box input {
-      font-size: 32px;
-    }
-  }
-</style>

@@ -1,11 +1,11 @@
 // The pages beside the making of a label: what each line of the statement means, the prices, the
 // saved labels and sign-in, on a desktop and on a phone.
 import { expect, test } from '@playwright/test';
-import { checkAxe, openPlace } from './helpers';
+import { checkAxe, nav } from './helpers';
 
 test('explains the statement line by line and leads to making one', async ({ page }) => {
   await page.goto('/');
-  await openPlace(page, 'The standard');
+  await nav(page, 'The standard').click();
   await expect(page).toHaveURL(/\/standard$/);
   await expect(
     page.getByRole('heading', { name: 'What each line of the statement means' }),
@@ -16,7 +16,7 @@ test('explains the statement line by line and leads to making one', async ({ pag
   await expect(page.getByText(/Packaged from 13 August 2028/)).toBeVisible();
   await expect(page.getByText(/less than 100 cm² of surface/)).toBeVisible();
   await page.getByRole('link', { name: 'Make a label' }).click();
-  await expect(page.getByRole('heading', { name: /^Your energy statement/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'What are you labelling?' })).toBeVisible();
 });
 
 test('can be installed on a phone', async ({ page, request }) => {

@@ -41,15 +41,7 @@ export {
   isWholeNumber,
 } from './decimal.ts';
 export { CHARSET } from './font/charset.ts';
-export {
-  FONT,
-  LAYOUT,
-  PRESET_WIDTHS_MM,
-  WIDTH_LIMITS_MM,
-  layoutPanel,
-  type PanelLayout,
-} from './layout.ts';
-export { measureText } from './text.ts';
+export { LAYOUT, PRESET_WIDTHS_MM, WIDTH_LIMITS_MM, layoutPanel } from './layout.ts';
 export { SPOT_COLOUR_NAME, renderSvg } from './svg.ts';
 export { crc32, encodeGreyPng } from './png.ts';
 export { renderPreviewPng, type PreviewImage } from './preview.ts';

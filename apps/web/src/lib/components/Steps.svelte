@@ -1,12 +1,21 @@
-<!-- Where the customer is: the three steps by name, in the header while a label is made. -->
+<!-- Where the customer is: the four steps by name, each finished one with what it holds. -->
 <script lang="ts">
   import { STEPS, type StepId } from '$lib/steps';
 
   interface Props {
     current: StepId;
+    /** What each step holds so far, or an empty string. */
+    held: Readonly<Record<StepId, string>>;
     onopen: (step: StepId) => void;
   }
-  let { current, onopen }: Props = $props();
+  let { current, held, onopen }: Props = $props();
+
+  const at = $derived(STEPS.findIndex((step) => step.id === current));
+  /** The furthest step opened: later ones hold only what they start with, so they stay bare. */
+  let reached = $state(0);
+  $effect(() => {
+    if (at > reached) reached = at;
+  });
 
   function open(event: MouseEvent, step: StepId) {
     event.preventDefault();
@@ -16,14 +25,18 @@
 
 <nav aria-label="Steps">
   <ol>
-    {#each STEPS as step (step.id)}
+    {#each STEPS as step, i (step.id)}
       <li>
         <a
           href="#{step.id}"
-          aria-current={step.id === current ? 'step' : undefined}
+          class:on={i === at}
+          class:done={i < at}
+          aria-current={i === at ? 'step' : undefined}
           onclick={(event) => open(event, step.id)}
         >
+          {i + 1}
           {step.label}
+          <small>{i <= Math.max(at, reached) ? held[step.id] : ''}</small>
         </a>
       </li>
     {/each}
@@ -32,29 +45,44 @@
 
 <style>
   ol {
-    display: flex;
-    gap: 28px;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
   }
   a {
-    display: flex;
-    align-items: center;
-    height: 44px;
-    font-size: 15px;
+    display: block;
+    min-height: 44px;
+    padding-top: 12px;
+    border-top: 3px solid var(--line);
+    font-size: 16px;
+    line-height: 1.35;
     text-decoration: none;
+    color: var(--muted);
   }
-  a[aria-current] {
-    font-weight: 600;
-    text-decoration: underline;
-    text-decoration-color: var(--under, currentColor);
-    text-decoration-thickness: 3px;
-    text-underline-offset: 6px;
+  a.done {
+    border-color: var(--band-alt);
   }
-  @media (max-width: 899px) {
-    ol {
-      gap: 15px;
-    }
+  a.on {
+    border-color: var(--drink);
+    font-weight: 500;
+    color: var(--drink);
+  }
+  small {
+    display: block;
+    min-height: 20px;
+    font-size: 14px;
+    font-weight: 400;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  @media (max-width: 760px) {
     a {
-      font-size: 14px;
+      font-size: var(--note);
+    }
+    small {
+      display: none;
     }
   }
 </style>

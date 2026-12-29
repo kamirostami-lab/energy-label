@@ -7,8 +7,7 @@ import {
   checkAxe,
   checks,
   enterFsanzExample,
-  openMenu,
-  openPlace,
+  nav,
   openStep,
   signIn,
   signInLink,
@@ -62,7 +61,7 @@ test('signs in with an emailed link, saves a label, exports it and lists it', as
   await expect(history.first()).toContainText(/Free preview, rules version \d+\.\d+\.\d+/);
   await checkAxe(page);
 
-  await openPlace(page, 'My labels');
+  await nav(page, 'My labels').click();
   const row = page.getByRole('listitem').filter({ hasText: 'Reserve Tawny, Batch 8' });
   await expect(row).toContainText('Komms-Haus. Fortified wine, 21.1%, 720 mL');
   await expect(row).toContainText(/Exported \d+ \w+ \d{4}/);
@@ -98,11 +97,11 @@ test('signs in with an emailed link, saves a label, exports it and lists it', as
   await expect(page.locator('ol.history > li')).toHaveCount(1);
   await expect(page.getByText('Saved to My labels.')).toBeVisible();
 
-  await openStep(page, 'Numbers');
+  await openStep(page, 'Drink');
   await expect(page.getByLabel('Alcohol')).toHaveValue('21.1');
 
-  // "New label" in the menu leaves the saved one for a new, empty label.
-  await openPlace(page, 'New label');
+  // The header's "New label" leaves the saved one for a new, empty label.
+  await nav(page, 'New label').click();
   await expect(page).toHaveURL(/\/$/);
   await startLabel(page, 'Wine');
   await expect(page.getByLabel('Alcohol')).toHaveValue('');
@@ -127,10 +126,9 @@ test('keeps values entered before signing in, to save them as a label', async ({
   await page.getByRole('button', { name: 'Save label' }).click();
   await expect(page.getByText('Saved to My labels.')).toBeVisible();
 
-  await openMenu(page);
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page.getByRole('link', { name: 'Sign in' }).first()).toBeVisible();
-  await expect(page.getByRole('heading', { name: /^Your energy statement/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'What are you labelling?' })).toBeVisible();
   await expect(page).toHaveURL(/\/$/);
 });
 
@@ -184,7 +182,7 @@ test('deletes a label, then the account after its email address is typed', async
   await expect(page.getByRole('heading', { name: 'Your preview files' })).toBeFocused();
   await expect(page.locator('ol.history > li')).toContainText(/Files kept until \d+ \w+ \d{4}\./);
 
-  await openPlace(page, 'My labels');
+  await nav(page, 'My labels').click();
   const remove = page.getByRole('button', { name: 'Delete Short Run' });
   // Declined: nothing changes.
   page.once('dialog', (dialog) => {

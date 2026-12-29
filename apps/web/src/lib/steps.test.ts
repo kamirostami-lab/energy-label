@@ -1,7 +1,7 @@
 import type { Finding, StatementValues } from '@energy-panel/panel';
 import { describe, expect, it } from 'vitest';
 import type { FormState } from './request';
-import { checks, firstGap, gaps, stepFromHash, stepOf, stillToEnter } from './steps';
+import { checks, firstGap, gaps, stepFromHash, stepOf, summary } from './steps';
 
 const form = (values: Partial<FormState> = {}): FormState => ({
   beverage: 'wine',
@@ -34,44 +34,45 @@ describe('gaps', () => {
   });
 
   it('names the fields that are empty or cannot be right', () => {
-    expect(gaps('numbers', form({ abv: '', packageMl: '0' }))).toEqual(['abv', 'package_ml']);
-    expect(gaps('numbers', form({ abv: '101' }))).toEqual(['abv']);
-    expect(gaps('numbers', form({ packageWord: 'custom' }))).toEqual(['package_word']);
-    expect(gaps('numbers', form({ serving: 'custom', kj: 'abc' }))).toEqual([
+    expect(gaps('drink', form({ abv: '', packageMl: '0' }))).toEqual(['abv', 'package_ml']);
+    expect(gaps('drink', form({ abv: '101' }))).toEqual(['abv']);
+    expect(gaps('drink', form({ packageWord: 'custom' }))).toEqual(['package_word']);
+    expect(gaps('serving', form({ serving: 'custom', kj: 'abc' }))).toEqual([
       'serving_ml',
       'kj_per_100ml',
     ]);
-    expect(firstGap(form({ width: 'custom' }))).toBe('print');
+    expect(firstGap(form({ width: 'custom' }))).toBe('panel');
   });
 
   it('asks below the threshold whether the Code names the drink', () => {
-    expect(gaps('numbers', form({ abv: '0.4' }), 0.5)).toEqual(['standardised_beverage']);
-    expect(gaps('numbers', form({ abv: '0.4', standardised: 'yes' }), 0.5)).toEqual([]);
-    expect(gaps('numbers', form({ abv: '0.5' }), 0.5)).toEqual([]);
+    expect(gaps('drink', form({ abv: '0.4' }), 0.5)).toEqual(['standardised_beverage']);
+    expect(gaps('drink', form({ abv: '0.4', standardised: 'yes' }), 0.5)).toEqual([]);
+    expect(gaps('drink', form({ abv: '0.5' }), 0.5)).toEqual([]);
   });
 });
 
 describe('steps', () => {
-  it('reads the step from the address, under its present or its earlier name', () => {
-    expect(stepFromHash('#print')).toBe('print');
-    expect(stepFromHash('#serving')).toBe('numbers');
-    expect(stepFromHash('#panel')).toBe('print');
+  it('reads the step from the address', () => {
+    expect(stepFromHash('#serving')).toBe('serving');
     expect(stepFromHash('')).toBeNull();
     expect(stepFromHash('#token=abc')).toBeNull();
   });
 
-  it('says what is still to enter, on one line', () => {
-    expect(stillToEnter(form())).toBeNull();
-    expect(stillToEnter(form({ kj: '' }))).toBe('Still to enter: energy');
-    expect(stillToEnter(form({ kj: '', abv: '' }))).toBe('2 numbers still to enter');
-    expect(stillToEnter(form({ kj: '', packageWord: 'custom' }))).toBe('2 answers still to enter');
-    expect(stillToEnter(form({ abv: '0.4' }), 0.5)).toBe('One question still to answer');
+  it('says what a finished step holds', () => {
+    expect(summary('drink', form(), 'Wine')).toBe('Wine, 750 mL');
+    expect(summary('drink', form({ packageMl: '30000' }), 'Beer')).toBe('Beer, 30 L');
+    expect(summary('drink', form({ abv: '' }), 'Wine')).toBe('Wine');
+    expect(summary('serving', form(), 'Wine')).toBe('100 mL');
+    expect(summary('serving', form({ kj: '' }), 'Wine')).toBe('');
+    expect(summary('panel', form({ width: 'custom', widthCustom: '37.5' }), 'Wine')).toBe(
+      '37.5 mm',
+    );
   });
 
   it('sends every finding to a step', () => {
-    expect(stepOf('kj_per_100ml')).toBe('numbers');
-    expect(stepOf('width_mm')).toBe('print');
-    expect(stepOf(undefined)).toBe('numbers');
+    expect(stepOf('kj_per_100ml')).toBe('serving');
+    expect(stepOf('width_mm')).toBe('panel');
+    expect(stepOf(undefined)).toBe('drink');
   });
 });
 

@@ -3,21 +3,14 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
 
-/** What stops the files, what to look at, and what is finished. */
+/** The list beside the drawing: what is missing, what to look at, and what is finished. */
 export const checks = (page: Page) =>
-  page.getByRole('region', { name: 'Checks' }).getByRole('status');
-/** The button at the end of a step. What it says depends on what is still to enter. */
-export const next = (page: Page) => page.locator('form.step button[type="submit"]').click();
-export const openMenu = (page: Page) => page.getByRole('button', { name: 'Menu' }).click();
-/** Opens a page from the navigation: in the header, or in the menu while a label is made. */
-export async function openPlace(page: Page, name: string) {
-  const menu = page.getByRole('button', { name: 'Menu' });
-  if (await menu.isVisible()) await menu.click();
-  await page
-    .getByRole('navigation', { name: 'Main' })
-    .getByRole('link', { name, exact: true })
-    .click();
-}
+  page.getByRole('complementary', { name: 'Your label so far' }).getByRole('status');
+export const drink = (page: Page, name: string) =>
+  page.getByRole('link', { name: new RegExp(`^${name}`) });
+export const nav = (page: Page, name: string) =>
+  page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name, exact: true });
+export const next = (page: Page) => page.getByRole('button', { name: /^Next:/ }).click();
 export const openStep = (page: Page, name: string) =>
   page.getByRole('navigation', { name: 'Steps' }).getByRole('link', { name }).click();
 export const uniqueEmail = () =>
@@ -57,16 +50,11 @@ export async function checkAxe(page: Page) {
   expect(serious.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
 }
 
-/** Starts an empty label from the first screen, which has to be showing, and chooses its drink. */
+/** Chooses a drink on the first screen, which has to be showing. */
 export async function startLabel(page: Page, name: string) {
-  await page
-    .getByRole('button', { name: 'Start a new label' })
-    .or(page.getByRole('link', { name: 'Enter your numbers' }))
-    .click();
-  await expect(
-    page.getByRole('heading', { name: 'Four numbers fill the statement' }),
-  ).toBeVisible();
-  await page.getByRole('radio', { name, exact: true }).check();
+  await drink(page, name).click();
+  await expect(page.getByRole('heading', { name: 'Tell us about the drink' })).toBeVisible();
+  await expect(page.getByRole('radio', { name, exact: true })).toBeChecked();
 }
 
 /**
@@ -77,9 +65,10 @@ export async function enterFsanzExample(page: Page) {
   await startLabel(page, 'Fortified wine');
   await page.getByLabel('Alcohol').fill('21.1');
   await page.getByLabel('Volume').fill('720');
-  await page.getByLabel('Energy in 100 mL').fill('592');
+  await next(page);
+  await page.getByLabel('Average energy').fill('592');
   await next(page);
   await next(page);
-  await expect(page.getByRole('heading', { name: 'Name the drink' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Name the label' })).toBeVisible();
   await expect(checks(page)).toContainText('The statement is complete.');
 }

@@ -75,21 +75,14 @@
 <style>
   main {
     display: grid;
-    gap: 22px;
+    gap: 24px;
     justify-items: start;
-    align-content: start;
-    min-height: 60vh;
-    padding-top: 40px;
-  }
-  p {
-    color: var(--mid);
+    padding-top: 64px;
   }
   b {
-    color: var(--ink);
     overflow-wrap: anywhere;
   }
-  .msg.block {
+  .msg {
     margin-top: 0;
-    color: var(--block);
   }
 </style>

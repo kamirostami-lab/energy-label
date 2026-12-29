@@ -1,6 +1,5 @@
 <script lang="ts">
   import { longDate } from '$lib/account';
-  import Arrow from '$lib/components/Arrow.svelte';
   import type { PageData } from './$types';
 
   let { data }: { data: PageData } = $props();
@@ -66,14 +65,12 @@
   <div class="lines">
     <figure>
       <div class="art">
-        <div>
-          <img src="data:image/png;base64,{example.png}" alt={example.description} />
-          {#each example.values as value, i (i)}
-            <span class="mark" class:below={i > 1} style:left="{value.x}%" style:top="{value.y}%">
-              {i + 1}
-            </span>
-          {/each}
-        </div>
+        <img src="data:image/png;base64,{example.png}" alt={example.description} />
+        {#each example.values as value, i (i)}
+          <span class="mark" class:below={i > 1} style:left="{value.x}%" style:top="{value.y}%">
+            {i + 1}
+          </span>
+        {/each}
       </div>
     </figure>
     <ol>
@@ -81,7 +78,7 @@
         <li>
           <span class="number">{i + 1}</span>
           <div>
-            <h2 class="name">{line.name}</h2>
+            <h2>{line.name}</h2>
             <p>{line.text}</p>
           </div>
         </li>
@@ -89,7 +86,7 @@
     </ol>
   </div>
 
-  <h2>Which labels need it</h2>
+  <h2 class="part">Which labels need it</h2>
   <ul class="who">
     {#each who as item (item.name)}
       <li>
@@ -99,127 +96,127 @@
     {/each}
   </ul>
 
-  <h2>What it does not replace</h2>
+  <h2 class="part">What it does not replace</h2>
   <p class="besides">{besides}</p>
   <p class="besides">Rules version {config.rulesVersion}.</p>
-  <a class="primary" href="/">Make a label <Arrow /></a>
+  <a class="primary" href="/">Make a label</a>
 </main>
 
 <style>
   .lines {
     display: grid;
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-    gap: 32px 88px;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: 40px 64px;
     align-items: start;
-    margin-top: 48px;
+    margin-top: 72px;
   }
   figure {
-    order: 2;
-    margin-right: calc(-1 * var(--gutter));
-    padding: 72px var(--gutter) 88px 88px;
-    background: var(--red);
+    padding: 72px 56px 88px 88px;
+    border-radius: var(--round);
+    background: var(--ground);
   }
   .art {
-    position: relative;
-    max-width: 720px;
-    padding: 20px;
-    background: #fff;
-  }
-  .art > div {
     position: relative;
   }
   img {
     display: block;
     width: 100%;
     height: auto;
+    background: #fff;
   }
   .mark,
   .number {
-    font-family: var(--serif);
-    font-size: 30px;
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--drink);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 500;
     line-height: 1;
+  }
+  .number {
+    margin-top: 2px;
   }
   /* The first two stand at the left edge, the last two under their column. */
   .mark {
     position: absolute;
-    margin: -13px 0 0 -56px;
-    font-size: 24px;
-    color: #fff;
+    margin: -13px 0 0 -50px;
   }
   .mark.below {
     margin: 0;
-    transform: translateY(44px);
-  }
-  ol {
-    border-top: 1px solid var(--ink);
+    transform: translateY(30px);
   }
   ol li {
     display: grid;
-    grid-template-columns: 36px minmax(0, 1fr);
-    gap: 8px;
-    padding: 18px 0;
-    border-bottom: 1px solid var(--ink);
+    grid-template-columns: 26px minmax(0, 1fr);
+    gap: 18px;
+    padding: 24px 0;
+    border-top: 1px solid var(--line);
+  }
+  ol li:first-child {
+    padding-top: 0;
+    border: 0;
+  }
+  ol h2 {
+    font-size: 20px;
+    line-height: 1.4;
   }
   li p,
   .besides {
-    margin-top: 4px;
-    color: var(--mid);
+    margin-top: 6px;
+    color: var(--muted);
   }
-  h2 {
-    margin-top: 72px;
-  }
-  .name {
-    margin: 0;
-    font-size: 23px;
+  .part {
+    margin-top: 112px;
+    font-size: var(--title);
+    line-height: 1.08;
+    letter-spacing: -0.03em;
   }
   .who {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 28px 40px;
-    margin-top: 24px;
-  }
-  .who li {
-    padding-top: 14px;
-    border-top: 1px solid var(--ink);
+    gap: 32px 64px;
+    margin-top: 40px;
   }
   .besides {
-    max-width: 60ch;
-    margin-top: 14px;
+    max-width: 34em;
+    margin-top: 24px;
   }
   .primary {
-    min-width: min(100%, 380px);
-    margin-top: 36px;
+    margin-top: 48px;
   }
 
-  @media (max-width: 899px) {
+  @media (max-width: 1080px) {
+    figure {
+      padding: 48px 32px 72px 64px;
+    }
+  }
+  @media (max-width: 760px) {
     .lines {
       grid-template-columns: minmax(0, 1fr);
-      gap: 24px;
-      margin-top: 26px;
+      margin-top: 40px;
     }
     figure {
-      order: 0;
-      margin: 0 calc(-1 * var(--gutter));
-      padding: 28px var(--gutter) 58px 46px;
-    }
-    .art {
-      padding: 10px;
-    }
-    .number {
-      font-size: 24px;
+      padding: 28px 18px 52px 42px;
     }
     .mark {
-      margin: -9px 0 0 -30px;
-      font-size: 18px;
+      width: 20px;
+      height: 20px;
+      margin: -10px 0 0 -32px;
+      font-size: 12px;
     }
     .mark.below {
-      transform: translateY(26px);
+      transform: translateY(20px);
     }
-    h2:not(.name) {
-      margin-top: 52px;
+    .part {
+      margin-top: 80px;
     }
     .who {
       grid-template-columns: minmax(0, 1fr);
+      margin-top: 28px;
     }
   }
 </style>

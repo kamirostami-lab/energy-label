@@ -59,16 +59,14 @@ packages/panel/                     buildStatement(): compute, validate, lay out
   scripts/check-pdfs.ts             Poppler preflight of the exports (pnpm pdf:check)
 test/fixtures/                      golden inputs (*.json) and reviewed artwork (*.svg, *.pdf)
 apps/api/                           Hono API under /api; routes in src/routes (statement, auth, skus, billing)
-  src/spots.ts                      where the entered values stand on the statement; an unfinished one
   src/retention.ts                  storage periods and the clean-up that applies them
   src/store.ts, export-files.ts     D1 queries (always scoped to the account); export rendering, hash, replay
   src/billing/                      products (lookup keys), Stripe client and signatures, entitlements, stand-in
   test/                             Vitest against a local D1 and R2 (wrangler getPlatformProxy)
 apps/web/                           SvelteKit: generator, sign-in, SKU list; one Worker with static assets
-  src/app.css                       colours, type and the shapes every screen uses
-  src/lib/steps.ts                  the three steps: what each asks for, what is missing, the checks
-  src/lib/drinks.ts                 an example for each drink; what a panel width covers of the package
-  src/lib/screen.svelte.ts          how many CSS pixels make a millimetre on this screen
+  src/app.css                       colours, type and the four shapes every screen uses
+  src/lib/steps.ts                  the four steps: what each asks for, what is missing, the checks
+  src/lib/vessels.ts, drinks.ts     container outlines divided into servings; a colour family per drink
   tests/                            Playwright: generate flow, sign-in, SKUs, payments, axe-core
 migrations/                         D1 schema, applied in order by wrangler d1 migrations apply
 scripts/                            secrets check, rules-change guard (node:test tests beside them)
@@ -168,39 +166,36 @@ byte.
 
 ## How the screens look
 
-The interface follows the direction "Printed size" that Kami chose on 27 December 2026 (decision
-D14, in place of the drawn containers of D13).
+The interface follows the design brief of 27 December 2026 (decision D13).
 
-- **The idea**: the statement is the subject of every screen, at the size it prints. On the first
-  screen, the Print step and the Files step it lies on red as a white sheet between crop marks
-  (`Sheet.svelte`, one millimetre is `--mm`).
-- **Printed size** (`TrueSize.svelte`, `src/lib/screen.svelte.ts`): browsers do not know how large a
-  screen is, so the scale is set by matching a bracket with the short side of a bank card (53.98 mm,
-  ISO/IEC 7810) and remembered in the browser. Until then it starts from what is usual.
-- **The red line**: each number field leads to the place its number prints at (`follow` and
-  `drawLine` in `+page.svelte`). The places are elements with `data-spot`, set from the `spots` of
-  `/api/preview`, or in `Blank.svelte` while numbers are missing.
-- **Colour**: white, black and one red (`--red` in `src/app.css`, dark enough for white text by WCAG
-  AA). `--tint` marks a box to type in; `--block` is for a value to correct.
-- **Typefaces**: Bodoni Moda for headings and typed numbers, Instrument Sans for everything else,
-  served from `static/fonts` (the policy in `svelte.config.js` allows no other origin). The statement
-  keeps IBM Plex Sans (D4), also in `Blank.svelte`.
-- **Shapes, one meaning each**: a black bar with an arrow (`.primary`) leads on; an outlined bar
-  (`.secondary`) and underlined text (`.link`) are other actions; a tinted box with a red line under
-  it (`Field.svelte`) takes a typed value; round pills (`Choice.svelte`) offer a choice.
-- **Steps**: Numbers, Print, Files, in the header while a label is made; the navigation is then in
-  the menu. The address names the step (`/#numbers`), so Back and Forward move between them, and the
-  names of the earlier four steps still open. The values stay in the tab (`sessionStorage`) across a
-  reload. The button of a step says what is still to enter; it checks the step from the form alone
-  (`gaps`), and the API's findings then have the last word.
-- **Phones** (under 900 px): the statement stands above the questions, the navigation is in the menu
-  and the step's button stands at the bottom. `static/manifest.webmanifest` and the icons beside it
-  let the app be installed; there is no service worker, so it needs a connection.
+- **The idea**: a container is drawn in outline and divided into its servings, each band holding
+  the same volume (`servingLevels`). It is a drawing, never a measurement: every figure on screen
+  comes from the API. From the third step it carries the statement on its label, at scale.
+- **Colour** belongs to the drink: one family each in `src/lib/drinks.ts`, put on the page as
+  `--drink`, `--band`, `--band-alt` and `--ground`. Everything else is black, white and grey. Red is
+  for a value to correct. A test holds the families to WCAG AA.
+- **Four shapes, one meaning each**: a black pill (`.primary`) leads on and appears once in a step;
+  an outlined pill (`.secondary`) is any other action; a box (`Field.svelte`) takes a typed value;
+  small pills (`Choice.svelte`) offer a choice, and the chosen one wears the drink's colour.
+- **Steps**: Drink, Serving, Panel, Files. The address names the step (`/#serving`), so Back and
+  Forward move between them; the values stay in the tab (`sessionStorage`) across a reload. "Next"
+  checks the step from the form alone (`gaps`), and the API's findings then have the last word.
+- **The first screen** sets the six drinks on one shelf, with every container on the same ground.
+- **Phones** (760 px and narrower): the title of the step comes first, then the label so far and the
+  questions, and the step's buttons stand at the bottom where the navigation otherwise is.
 - **Words**: a SKU is called a label on screen. Servings per package and Cal are worked out, never
   asked for; a label saved with typed ones says so and offers the calculated figures.
 - **The standard** (`/standard`) explains the statement line by line from the rules file, on the same
   example image as the first screen. **Prices** (`/billing`) reads Stripe's prices and shows the
   listed ones (D2) until they are set up.
+- **Type**: Figtree in two weights, regular for headings and text and medium for names and labels,
+  and in five sizes set in `app.css` (`--display`, `--title`, `--head`, `--text`, `--note`). It is
+  served from `static/fonts` (the policy in `svelte.config.js` allows no other origin). The statement
+  keeps IBM Plex Sans (D4), also while numbers are missing.
+- **Space** comes in steps of 8. A screen has one title, and each group of it stands 32 px or more
+  from the next.
+- **Installing**: `static/manifest.webmanifest` and the icons beside it let a phone install the app.
+  There is no service worker, so it needs a connection.
 
 ## How the generator works
 
@@ -212,10 +207,9 @@ loads the rules loader or the renderer.
 - **The live preview is pixels, never vector artwork** (decision D8). The page posts its inputs to
   `POST /api/preview`, which returns the statement's values and findings (without the SVG) and a
   greyscale PNG with the PREVIEW mark burned in, rendered at the screen's density
-  (`src/raster.ts`: exact-area anti-aliasing, non-zero winding). It also returns `spots`, the place
-  of each entered value on the image in per cent, and `partial`, the lines an unfinished statement
-  can already fill in (`src/spots.ts`). The example on the first screen has fixed values
-  (`generatorExample`) and is the only image without the mark.
+  (`src/raster.ts`: exact-area anti-aliasing, non-zero winding). The image fills the width beside the
+  drawing; "Show actual size" shows it in CSS millimetres beside a ruler. The example on the first
+  screen has fixed values (`generatorExample`) and is the only image without the mark.
 - **Free tier (D3)**: `POST /api/export` returns the watermarked PNG and preview proof, once per
   browser (cookie `ep_free_export`, HttpOnly), to visitors who are not signed in, and at most 3 a
   minute per IP (the `FREE_EXPORT_LIMIT` rate-limit binding; not on localhost). The files exist
@@ -223,9 +217,8 @@ loads the rules loader or the renderer.
   Signed in, the export goes through the account instead (see accounts), and print-ready files
   are bought (see billing).
 - **Validation states** come from the panel's findings: field messages appear once a field has
-  been left (or its step asked to go on), the button of the step says what is missing, and
-  the list above it shows what blocks and what to look at. Asking for files too early opens the
-  step with the gap.
+  been left (or its step asked to go on), and the list beside the drawing shows what is missing,
+  what blocks and what to look at. Asking for files too early opens the step with the gap.
 - **API hygiene**: JSON only (415 otherwise), cross-site `Origin` refused, 16 KB body limit,
   `Cache-Control: no-store`, and logs carry the event name and export id only.
 - **CPU**: a preview costs about 6–20 ms of CPU and a free export about 140 ms, above the Workers
@@ -399,8 +392,7 @@ Defaults apply until Kami records otherwise.
 | D10 | Sign-in email sender    | to be decided; sign-in shows "not available yet" (Kami) | go-live   |
 | D11 | Plans                   | unlimited exports; Printer plan from session 6 (Kami)   | session 5 |
 | D12 | Storage of files        | previews 90 days, print-ready seven years (default)     | go-live   |
-| D13 | Interface               | bands as servings, colour by drink (replaced by D14)    | go-live   |
-| D14 | Interface               | Printed size (Kami, 27 Dec 2026)                        | go-live   |
+| D13 | Interface               | bands as servings, colour by drink (Kami, 28 Dec 2026)  | go-live   |
 
 ## Open items
 

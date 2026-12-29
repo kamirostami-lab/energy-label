@@ -5,12 +5,6 @@ import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
 const config = {
   preprocess: vitePreprocess(),
   kit: {
-    prerender: {
-      // "/#numbers" names a step of making a label, which the page opens itself.
-      handleMissingId: ({ path, id, message }) => {
-        if (path !== '/' || id !== 'numbers') throw new Error(message);
-      },
-    },
     // Builds a Worker with static assets, as configured in wrangler.jsonc.
     adapter: adapter(),
     csp: {

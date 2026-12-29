@@ -1,7 +1,7 @@
 {
   "name": "Energy Panel",
   "short_name": "Energy Panel",
-  "description": "Energy statements for drink labels in Australia and New Zealand, at the size they print.",
+  "description": "Energy statements for drink labels in Australia and New Zealand.",
   "lang": "en-AU",
   "id": "/",
   "start_url": "/",

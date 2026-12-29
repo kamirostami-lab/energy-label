@@ -13,12 +13,11 @@
 
 <style>
   p {
-    margin-top: 8px;
-    font-size: 14px;
-    line-height: 1.4;
+    margin-top: 12px;
+    font-size: var(--note);
   }
   .block {
-    font-weight: 600;
+    font-weight: 500;
     color: var(--block);
   }
 </style>

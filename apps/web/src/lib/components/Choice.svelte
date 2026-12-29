@@ -1,4 +1,4 @@
-<!-- One choice out of a few, as round pills: the chosen one is red. -->
+<!-- One choice out of a few, as small pills: the chosen one wears the drink's colour. -->
 <script lang="ts" generics="T extends string">
   import type { Message } from '$lib/request';
   import type { Snippet } from 'svelte';
@@ -10,6 +10,8 @@
     options: ReadonlyArray<{ value: T; label: string }>;
     value: T;
     onchange?: (value: T) => void;
+    /** In rows of equal parts, each with a drawing before its name. */
+    icon?: Snippet<[T]>;
     messages?: Message[];
     messagesId?: string;
     children?: Snippet;
@@ -20,6 +22,7 @@
     options,
     value = $bindable(),
     onchange,
+    icon,
     messages = [],
     messagesId = `${name}-msg`,
     children,
@@ -31,9 +34,9 @@
   }
 </script>
 
-<fieldset aria-describedby="{children ? `${name}-hint ` : ''}{messagesId}">
+<fieldset class="choice" aria-describedby="{children ? `${name}-hint ` : ''}{messagesId}">
   <legend>{legend}</legend>
-  <div class="options">
+  <div class="options" class:drawn={icon}>
     {#each options as option (option.value)}
       <label class:on={value === option.value}>
         <input
@@ -43,6 +46,7 @@
           checked={value === option.value}
           onchange={() => choose(option.value)}
         />
+        {@render icon?.(option.value)}
         <span>{option.label}</span>
       </label>
     {/each}
@@ -54,40 +58,55 @@
 </fieldset>
 
 <style>
-  /* A legend stands on the edge of its fieldset, so the space above it is a margin. */
-  fieldset {
-    margin-top: 20px;
-    padding-bottom: 20px;
+  .choice {
+    margin-top: 32px;
   }
   .options {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
   }
+  .drawn {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
   label {
     position: relative;
     display: flex;
     align-items: center;
-    min-height: 44px;
-    padding: 0 16px;
-    border: 1px solid var(--ink);
-    border-radius: 22px;
-    font-size: 15px;
+    justify-content: center;
+    gap: 10px;
+    min-height: 48px;
+    padding: 0 20px;
+    border: 1px solid #c9cdd4;
+    border-radius: 24px;
+    font-size: 16px;
+    line-height: 1.2;
     cursor: pointer;
   }
   label:hover {
-    background: #f3f1ef;
+    border-color: var(--ink);
+  }
+  .drawn label {
+    justify-content: flex-start;
+    min-height: 60px;
+    padding: 0 10px 0 14px;
+    border-radius: 16px;
+  }
+  .drawn :global(svg) {
+    flex: none;
+    width: 15px;
+    height: 36px;
   }
   .on,
   .on:hover {
-    border-color: var(--red);
-    background: var(--red);
+    border-color: var(--drink);
+    background: var(--drink);
     color: #fff;
-    font-weight: 600;
   }
   label:focus-within {
-    outline: 2px solid var(--ink);
-    outline-offset: 3px;
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
   }
   input {
     position: absolute;
@@ -97,5 +116,10 @@
     margin: 0;
     opacity: 0;
     cursor: pointer;
+  }
+  @media (max-width: 760px) {
+    .drawn {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
   }
 </style>

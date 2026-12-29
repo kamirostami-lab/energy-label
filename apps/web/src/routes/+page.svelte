@@ -9,7 +9,6 @@
   import { onMount, tick, untrack } from 'svelte';
   import { afterNavigate, beforeNavigate, pushState, replaceState } from '$app/navigation';
   import Arrow from '$lib/components/Arrow.svelte';
-  import Checks from '$lib/components/Checks.svelte';
   import Choice from '$lib/components/Choice.svelte';
   import ExportHistory from '$lib/components/ExportHistory.svelte';
   import Field from '$lib/components/Field.svelte';
@@ -18,6 +17,7 @@
   import Stage from '$lib/components/Stage.svelte';
   import StartScreen from '$lib/components/StartScreen.svelte';
   import Steps from '$lib/components/Steps.svelte';
+  import Vessel from '$lib/components/Vessel.svelte';
   import {
     LIST_PRICE,
     api,
@@ -31,7 +31,7 @@
     type StoredExport,
   } from '$lib/account';
   import { keepWork, recallWork, restoreForm, storeDraft, takeDraft, type Work } from '$lib/draft';
-  import { EXAMPLES, widthAcross } from '$lib/drinks';
+  import { DRINKS, vesselFor } from '$lib/drinks';
   import { frame } from '$lib/frame.svelte';
   import {
     formFromSku,
@@ -51,12 +51,13 @@
     gaps,
     stepFromHash,
     stepOf,
-    stillToEnter,
+    summary,
     volume,
     widthOf,
     type Field as FieldName,
     type StepId,
   } from '$lib/steps';
+  import { VESSELS, widestRadius } from '$lib/vessels';
   import { zipStore } from '$lib/zip';
   import type { PageData } from './$types';
 
@@ -73,7 +74,6 @@
     options: ResolvedOptions | null;
     rulesVersion: string;
     description: string | null;
-    partial: { servings: string | null; standardDrinks: string | null };
   }
   interface Preview {
     png: string;
@@ -82,7 +82,6 @@
     pxPerMm: number;
     widthMm: number;
     heightMm: number;
-    spots: Partial<Record<string, { left: number; right: number; bottom: number }>>;
   }
   interface DownloadFile {
     fileName: string;
@@ -121,9 +120,6 @@
   /** The step on screen, or null for the first screen. The address carries it after the #. */
   let step = $state<StepId | null>(null);
   let stepHeading = $state<HTMLElement | null>(null);
-  /** The fields whose number stands on the statement, and the one the red line leads from. */
-  const LINED: readonly FieldName[] = ['abv', 'package_ml', 'serving_ml', 'kj_per_100ml'];
-  let row = $state('abv');
   /** Why this step is showing, when the customer asked for the files. */
   let stepNotice = $state<string | null>(null);
 
@@ -175,9 +171,8 @@
   const busy = $derived(saving || buying || confirming || exporting !== null);
 
   const beverage = $derived(config.beverageTypes.find((t) => t.id === form.beverage) ?? first);
-  /** The serving as it stands in its field: the usual one of the drink until another is typed. */
-  const serving = $derived(form.serving === 'custom' ? form.servingCustom : form.serving);
-  const waiting = $derived(stillToEnter(form, config.minAbvPercent));
+  /** What an empty field shows: a usual figure for this drink. */
+  const sample = $derived(DRINKS[form.beverage].example);
   const request = $derived(statementRequest(form));
   const asked = $derived(JSON.stringify(request));
   const account = $derived(session.account);
@@ -207,6 +202,12 @@
       },
       sku.trim() === '' && { field: 'sku' as FieldName, message: 'Enter the drink’s name.' },
     ].filter((p): p is { field: FieldName; message: string } => p !== false),
+  );
+  const held = $derived(
+    Object.fromEntries(STEPS.map(({ id }) => [id, summary(id, form, beverage.label)])) as Record<
+      StepId,
+      string
+    >,
   );
   // An answer can trail the typing: what stood in the way of the values before is left out.
   const checkList = $derived(
@@ -265,8 +266,6 @@
   async function enter(next: StepId | null, from: 'link' | 'history' = 'link') {
     if (next === step) return;
     step = next;
-    const empty = gaps('numbers', form, config.minAbvPercent)[0];
-    row = empty && LINED.includes(empty) ? empty : 'abv';
     stepNotice = null;
     exportError = null;
     await tick();
@@ -288,13 +287,13 @@
     return enter(next);
   }
 
-  /** The button of a step: goes on, or shows what is still wrong. */
+  /** The black button of a step: goes on, or says what is still wrong. */
   async function goOn(event: SubmitEvent) {
     event.preventDefault();
     const at = STEPS.findIndex((s) => s.id === step);
     const next = STEPS[at + 1];
     if (!step || !next) return;
-    if (step === 'numbers') fitServing();
+    if (step === 'drink') fitServing();
     const missing = gaps(step, form, config.minAbvPercent);
     const refused =
       asked === answered
@@ -332,6 +331,7 @@
     dpr = Math.min(Math.max(window.devicePixelRatio || 1, 1), 3);
     const url = new URL(location.href);
     const id = url.searchParams.get('sku');
+    const drink = config.beverageTypes.find((t) => t.id === url.searchParams.get('drink'));
     const target = stepFromHash(url.hash);
     const checkout = takeCheckoutResult();
     loadBilling();
@@ -343,16 +343,19 @@
     }
     if (opened) return;
     const draft = takeDraft();
-    if (draft) {
+    if (drink) {
+      // A drink chosen before the page had loaded, or opened in a new tab.
+      chooseBeverage(drink.id);
+      arrive('drink');
+    } else if (draft) {
       // Values entered before a trip through sign-in come back once, ready to be saved.
       fill(draft);
       skuId = draft.skuId; // saving writes to that label again
       arrive('files');
-    } else {
-      // On the first screen a label under way is offered to go on with.
+    } else if (target) {
       const work = recallWork();
       if (work) fill(work);
-      if (target) arrive(target);
+      arrive(target);
     }
   });
 
@@ -369,19 +372,19 @@
     keepWork(skuId ? null : { form: $state.snapshot(form), producer, sku, batch });
   });
 
-  // While a label is made the steps stand in the header, on the red where the statement does.
+  // The frame wears the drink's colours, and makes room for the step's buttons on a phone.
   $effect(() => {
+    frame.drink = step ? form.beverage : 'wine';
     frame.making = step !== null;
-    frame.onRed = step === 'print' || step === 'files';
     return () => {
+      frame.drink = 'wine';
       frame.making = false;
-      frame.onRed = false;
     };
   });
 
-  /** Something of a label has been entered. */
-  const started = $derived(
-    [
+  // Keep what has been entered while its user goes to sign in (the link opens in a new tab).
+  beforeNavigate(({ to }) => {
+    const typed = [
       form.abv,
       form.packageMl,
       form.servingCustom,
@@ -389,14 +392,11 @@
       form.area,
       form.widthCustom,
       form.packageWordCustom,
+      producer,
       sku,
       batch,
-    ].some((value) => value.trim() !== ''),
-  );
-
-  // Keep what has been entered while its user goes to sign in (the link opens in a new tab).
-  beforeNavigate(({ to }) => {
-    if (to?.url.pathname === '/sign-in' && (started || producer.trim() !== '' || skuId !== null)) {
+    ].some((value) => value.trim() !== '');
+    if (to?.url.pathname === '/sign-in' && (typed || skuId !== null)) {
       storeDraft({ form: $state.snapshot(form), producer, sku, batch, skuId });
     }
   });
@@ -409,8 +409,8 @@
     else if (!confirm(LEAVE_FILES)) navigation.cancel();
   });
 
-  // The name of the app in the header, or signing out, leaves a saved label for the first screen.
-  // The first call belongs to the arrival, which onMount has dealt with.
+  // "New label" in the header, or signing out, leaves a saved label for the first screen. The
+  // first call belongs to the arrival, which onMount has dealt with.
   let arrivals = 0;
   afterNavigate(({ to }) => {
     if (arrivals++ === 0) return;
@@ -435,50 +435,6 @@
     untrack(() => {
       if (org && producer.trim() === '' && skuId === null) producer = org;
     });
-  });
-
-  // ---- The red line from a field to the place where its number prints
-
-  let sheet = $state<HTMLElement | null>(null);
-  let line = $state('');
-
-  /** Follows the focus from field to field; the last one stays marked. */
-  function follow(event: FocusEvent) {
-    const entered = (event.target as HTMLElement).closest<HTMLElement>('[data-row]');
-    if (entered?.dataset.row) row = entered.dataset.row;
-  }
-
-  function drawLine() {
-    const spot = sheet?.querySelector(`[data-spot="${row}"]`)?.getBoundingClientRect();
-    const box = sheet?.querySelector(`[data-row="${row}"] .box`)?.getBoundingClientRect();
-    const stage = sheet?.querySelector('.stage')?.getBoundingClientRect();
-    const origin = sheet?.getBoundingClientRect();
-    if (!spot || !box || !stage || !origin) {
-      line = '';
-      return;
-    }
-    const x = (value: number) => Math.round((value - origin.left) * 10) / 10;
-    const y = (value: number) => Math.round((value - origin.top) * 10) / 10;
-    const under = y(spot.bottom) + 1;
-    const middle = y(box.top + box.height / 2);
-    // Beside each other the line runs between the two; on a phone it runs down the right-hand edge.
-    line =
-      stage.left > box.right
-        ? `M${x(spot.right)} ${under}H${x(stage.left) - 44}V${middle}H${x(box.right)}`
-        : `M${x(spot.left)} ${under}H${x(stage.right) + 11}V${middle}H${x(box.right)}`;
-  }
-
-  $effect(() => {
-    if (step !== 'numbers' || !sheet) return;
-    const observer = new ResizeObserver(drawLine);
-    observer.observe(sheet);
-    document.fonts.ready.then(drawLine);
-    return () => observer.disconnect();
-  });
-  $effect(() => {
-    // What moves the place a number prints at: another field, other values, a new image.
-    void [row, step, asked, preview, statement];
-    tick().then(drawLine);
   });
 
   // ---- Prices and payment
@@ -537,10 +493,12 @@
     showFiles([]);
   }
 
-  function startLabel() {
+  /** A drink on the first screen: a new label for it. */
+  function startLabel(id: BeverageTypeId) {
     if (filesAtRisk && !confirm(LEAVE_FILES)) return;
     startNew();
-    show('numbers');
+    chooseBeverage(id);
+    show('drink');
   }
 
   async function openSku(id: string, target: StepId | null) {
@@ -600,7 +558,7 @@
 
   /** Fills every step with the values of a common drink of this type. */
   function showExample() {
-    const { abv, ml, kj, serving, name } = EXAMPLES[form.beverage];
+    const { abv, ml, kj, serving, name } = DRINKS[form.beverage].example;
     const preset = beverage.servingsMl.includes(Number(serving));
     form = {
       ...emptyForm(),
@@ -858,6 +816,8 @@
 
   const calculator = config.calculatorUrl ?? 'https://www.foodstandards.gov.au/';
   const capital = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
+  const usualVessel = (id: BeverageTypeId) =>
+    vesselFor(id, config.beverageTypes.find((t) => t.id === id)?.packageWord ?? '');
   const drinkOptions = config.beverageTypes.map((t) => ({ value: t.id, label: t.label }));
   const wordOptions = [
     ...['bottle', 'can'].filter((word) => config.packageWords.alternatives.includes(word)),
@@ -865,19 +825,10 @@
     config.packageWords.default,
     ...(config.packageWords.customAllowed ? ['custom'] : []),
   ].map((word) => ({ value: word, label: word === 'custom' ? 'Another word' : capital(word) }));
-  const TITLES: Readonly<Record<StepId, string>> = {
-    numbers: 'Four numbers fill the statement',
-    print: 'Set the size and the ink',
-    files: 'Name the drink and get the files',
-  };
-  /** The container in a sentence, whatever word the label uses. */
-  const container = $derived(
-    form.packageWord === 'custom' ? form.packageWordCustom.trim() || 'package' : form.packageWord,
-  );
-  const typeServing = (value: string) => {
-    form.serving = 'custom';
-    form.servingCustom = value;
-  };
+  const servingOptions = $derived([
+    ...beverage.servingsMl.map((ml) => ({ value: String(ml), label: `${ml} mL` })),
+    { value: 'custom', label: 'Another size' },
+  ]);
   const unitOptions = [
     { value: 'kj', label: 'Kilojoules' },
     { value: 'kj_cal', label: 'Kilojoules and calories' },
@@ -900,14 +851,18 @@
 
   /** Whether the panel can be read from the front, judged on a common container of this volume. */
   const fit = $derived.by(() => {
+    const kind = vesselFor(form.beverage, form.packageWord);
     const ml = parseNumber(form.packageMl);
     const width = widthOf(form);
-    const across = ml && width ? widthAcross(form.beverage, form.packageWord, ml) : null;
-    if (!ml || !width || !across) return 'The height follows from the width.';
-    const size = `A common ${volume(ml)} ${form.packageWord} is about ${Math.round(across)} mm across`;
+    if (!ml || !width || kind === 'cask' || kind === 'keg') {
+      return 'The height follows from the width.';
+    }
+    const shape = VESSELS[kind];
+    const across = widestRadius(shape) * 2 * Math.cbrt(ml / shape.ml);
+    const size = `A common ${volume(ml)} ${kind === 'can' ? 'can' : 'bottle'} is about ${Math.round(across)} mm across`;
     return width > across * 0.8
-      ? `${size}, so a statement of this width wraps around the side.`
-      : `${size}. A statement of this width can be read from the front.`;
+      ? `${size}, so this panel wraps around the side.`
+      : `${size}. This panel can be read from the front.`;
   });
 
   const printLine = $derived.by(() => {
@@ -949,441 +904,410 @@
   <title>Energy Panel · Energy statements for drink labels</title>
   <meta
     name="description"
-    content="Make the energy statement that alcoholic drink labels must carry in Australia and New Zealand. Enter four numbers, see it at the size it prints and get print-ready files."
+    content="Make the energy statement that alcoholic drink labels must carry in Australia and New Zealand. Enter three numbers and get print-ready files."
   />
 </svelte:head>
 
 <svelte:window {onpopstate} />
 
-<main id="main">
+<main id="main" class="wrap">
   {#if step === null}
+    {#if skuNotice}
+      <p class="msg block" role="alert">
+        {skuNotice}
+        {#if account}
+          <a href="/skus">My labels</a>
+        {:else}
+          <a href="/sign-in">Sign in</a>
+        {/if}
+      </p>
+    {/if}
     <StartScreen
       {config}
       {example}
       {price}
       selling={billing && billing.available}
-      {started}
-      onopen={() => show('numbers')}
-      onnew={startLabel}
-    >
-      {#if skuNotice}
-        <p class="msg block" role="alert">
-          {skuNotice}
-          {#if account}
-            <a href="/skus">My labels</a>
-          {:else}
-            <a href="/sign-in">Sign in</a>
-          {/if}
-        </p>
-      {/if}
-    </StartScreen>
+      onchoose={startLabel}
+    />
   {:else}
-    <div class="steps"><Steps current={step} onopen={show} /></div>
+    <div class="make">
+      <div class="work">
+        <div class="steps"><Steps current={step} {held} onopen={show} /></div>
 
-    <form class="step {step}" novalidate onsubmit={goOn} onfocusin={follow} bind:this={sheet}>
-      <h1 tabindex="-1" bind:this={stepHeading}>{TITLES[step]}</h1>
-      <div class="stage">
-        <Stage
-          {form}
-          {step}
-          {statement}
-          {preview}
-          wording={config.wording}
-          {loading}
-          bind:pxPerMm
-        />
-      </div>
-
-      <div class="ask">
-        {#if stepNotice}
-          <p class="msg block" role="alert">{stepNotice}</p>
-        {/if}
-        {#if step === 'numbers'}
-          <Choice
-            name="beverage"
-            legend="Drink"
-            options={drinkOptions}
-            value={form.beverage}
-            onchange={chooseBeverage}
-          />
-          <div class="rows">
-            <Field
-              id="abv"
-              label="Alcohol"
-              unit="% ABV"
-              spot="abv"
-              bind:value={form.abv}
-              onblur={touch('abv')}
-              messages={shown('abv')}
+        <form class="step" novalidate onsubmit={goOn}>
+          {#if step === 'drink'}
+            <h1 tabindex="-1" bind:this={stepHeading}>Tell us about the drink</h1>
+            {@render notice()}
+            <Choice
+              name="beverage"
+              legend="Type of drink"
+              options={drinkOptions}
+              value={form.beverage}
+              onchange={chooseBeverage}
             >
-              From your label or laboratory report
-            </Field>
-            <Field
-              id="package-ml"
-              label="Volume"
-              unit="mL"
-              spot="package_ml"
-              bind:value={form.packageMl}
-              onblur={() => {
-                touched.package_ml = true;
-                fitServing();
-              }}
-              messages={shown('package_ml')}
-              messagesId="package_ml-msg"
-            >
-              In the whole {container}
-            </Field>
-            <Field
-              id="serving-ml"
-              label="One serving"
-              unit="mL"
-              spot="serving_ml"
-              bind:value={() => serving, typeServing}
-              onblur={touch('serving_ml')}
-              messages={shown('serving_ml')}
-              messagesId="serving_ml-msg"
-            >
-              You choose the size
-            </Field>
+              {#snippet icon(id: BeverageTypeId)}
+                <Vessel kind={usualVessel(id)} drink={DRINKS[id]} totalMl={1} servingMl={1} />
+              {/snippet}
+            </Choice>
+            <div class="two">
+              <Field
+                id="abv"
+                label="Alcohol"
+                unit="% ABV"
+                placeholder={sample.abv}
+                bind:value={form.abv}
+                onblur={touch('abv')}
+                messages={shown('abv')}
+              />
+              <Field
+                id="package-ml"
+                label="Volume"
+                unit="mL"
+                placeholder={sample.ml}
+                bind:value={form.packageMl}
+                onblur={touch('package_ml')}
+                messages={shown('package_ml')}
+                messagesId="package_ml-msg"
+              />
+            </div>
+            {#if belowThreshold}
+              <Choice
+                name="standardised"
+                legend="Is it one of the drinks the Code names?"
+                options={[
+                  { value: 'yes', label: 'Yes' },
+                  { value: 'no', label: 'No' },
+                ]}
+                bind:value={form.standardised}
+                onchange={touch('standardised_beverage')}
+                messages={shown('standardised_beverage')}
+              >
+                Below {config.minAbvPercent}% alcohol only these need the statement:
+                {config.standardisedBeverages.join(', ')}.
+              </Choice>
+            {/if}
+            <Choice
+              name="package-word"
+              legend="Container"
+              options={wordOptions}
+              bind:value={form.packageWord}
+              messages={form.packageWord === 'custom' ? [] : shown('package_word')}
+            />
+            {#if form.packageWord === 'custom'}
+              <Field
+                id="package-word-custom"
+                label="Word for the container"
+                text
+                maxlength={config.packageWordMaxLength}
+                bind:value={form.packageWordCustom}
+                onblur={touch('package_word')}
+                messages={shown('package_word')}
+                messagesId="package_word-msg"
+              >
+                It completes “Servings per …” on the label.
+              </Field>
+            {/if}
+            <details class="more" bind:open={exemptionsOpen}>
+              <summary>Does this label need the statement?</summary>
+              <p class="hint">Two kinds of label can go without it.</p>
+              <label class="tick">
+                <input type="checkbox" bind:checked={form.nip} onchange={touch('nip_displayed')} />
+                <span>The label already has a nutrition information panel.</span>
+              </label>
+              <Field
+                id="area"
+                label="Surface of the whole package, if it is very small"
+                unit="cm²"
+                bind:value={form.area}
+                onblur={touch('package_surface_area_cm2')}
+                messages={shown('package_surface_area_cm2')}
+              >
+                With less than {config.smallPackageCm2} cm² of surface a package can go without it.
+              </Field>
+            </details>
+            <div class="next">
+              <button type="button" class="secondary" onclick={showExample}>Show an example</button>
+              <button type="submit" class="primary">Next: serving <Arrow /></button>
+            </div>
+          {:else if step === 'serving'}
+            <h1 tabindex="-1" bind:this={stepHeading}>Set the serving and its energy</h1>
+            {@render notice()}
+            <Choice
+              name="serving"
+              legend="One serving"
+              options={servingOptions}
+              bind:value={form.serving}
+              messages={form.serving === 'custom' ? [] : shown('serving_ml')}
+            />
+            {#if form.serving === 'custom'}
+              <Field
+                id="serving-custom"
+                label="Your serving size"
+                unit="mL"
+                placeholder="120"
+                bind:value={form.servingCustom}
+                onblur={touch('serving_ml')}
+                messages={shown('serving_ml')}
+                messagesId="serving_ml-msg"
+              />
+            {/if}
             <Field
               id="kj"
-              label="Energy in 100 mL"
-              unit="kJ"
-              spot="kj_per_100ml"
+              label="Average energy"
+              unit="kJ per 100 mL"
+              placeholder={sample.kj}
               bind:value={form.kj}
               onblur={touch('kj_per_100ml')}
               messages={shown('kj_per_100ml')}
               messagesId="kj_per_100ml-msg"
             >
-              From your laboratory report, or the
-              <a href={calculator} target="_blank" rel="noopener">FSANZ calculator (new tab)</a>
+              From your laboratory report, or from the
+              <a href={calculator} target="_blank" rel="noopener">FSANZ calculator (new tab)</a>.
             </Field>
-          </div>
-          {#if typedByHand}
-            <div class="msg">
-              <p>This label was saved with figures typed by hand: {typedByHand}.</p>
-              <Messages id="servings-msg" messages={shown('servings')} />
-              <button type="button" class="link" onclick={useCalculated}>
-                Use the calculated figures
-              </button>
-            </div>
-          {/if}
-          <Choice
-            name="package-word"
-            legend="Package"
-            options={wordOptions}
-            bind:value={form.packageWord}
-            messages={form.packageWord === 'custom' ? [] : shown('package_word')}
-          />
-          {#if form.packageWord === 'custom'}
-            <Field
-              id="package-word-custom"
-              label="Your word"
-              text
-              maxlength={config.packageWordMaxLength}
-              bind:value={form.packageWordCustom}
-              onblur={touch('package_word')}
-              messages={shown('package_word')}
-              messagesId="package_word-msg"
-            >
-              It completes “Servings per …” on the label
-            </Field>
-          {/if}
-          {#if belowThreshold}
             <Choice
-              name="standardised"
-              legend="Is it one of the drinks the Code names?"
-              options={[
-                { value: 'yes', label: 'Yes' },
-                { value: 'no', label: 'No' },
-              ]}
-              bind:value={form.standardised}
-              onchange={touch('standardised_beverage')}
-              messages={shown('standardised_beverage')}
-            >
-              Below {config.minAbvPercent}% alcohol only these need the statement:
-              {config.standardisedBeverages.join(', ')}.
-            </Choice>
-          {/if}
-          <details bind:open={exemptionsOpen}>
-            <summary>Does this label need the statement?</summary>
-            <p class="hint">Two kinds of label can go without it.</p>
-            <label class="tick">
-              <input type="checkbox" bind:checked={form.nip} onchange={touch('nip_displayed')} />
-              <span>The label already has a nutrition information panel.</span>
-            </label>
-            <Field
-              id="area"
-              label="Surface of a very small package"
-              unit="cm²"
-              bind:value={form.area}
-              onblur={touch('package_surface_area_cm2')}
-              messages={shown('package_surface_area_cm2')}
-            >
-              With less than {config.smallPackageCm2} cm² it can go without the statement
-            </Field>
-          </details>
-          <Checks checks={checkList} error={previewError} />
-          <div class="next">
-            <button type="submit" class="primary" class:waiting>
-              {#if waiting}
-                {waiting}
-              {:else}
-                See it at printed size <Arrow />
-              {/if}
-            </button>
-            {#if !started}
-              <button type="button" class="link" onclick={showExample}>Show an example</button>
-            {/if}
-          </div>
-        {:else if step === 'print'}
-          <Choice
-            name="width"
-            legend="Width in millimetres"
-            options={widthOptions}
-            bind:value={form.width}
-            messages={form.width === 'custom' ? [] : shown('width_mm')}
-          >
-            {fit}
-          </Choice>
-          {#if form.width === 'custom'}
-            <Field
-              id="width-custom"
-              label="Your width"
-              unit="mm"
-              bind:value={form.widthCustom}
-              onblur={touch('width_mm')}
-              messages={shown('width_mm')}
-              messagesId="width_mm-msg"
-            >
-              From {config.widthLimitsMm.min} to {config.widthLimitsMm.max} mm
-            </Field>
-          {/if}
-          <Choice name="colour" legend="Ink" options={inkOptions} bind:value={form.colour}>
-            {inkHints[form.colour]}
-          </Choice>
-          <Choice name="units" legend="Energy in" options={unitOptions} bind:value={form.units} />
-          <Checks checks={checkList} error={previewError} />
-          <div class="next">
-            <button type="submit" class="primary">Go to the files <Arrow /></button>
-            <button type="button" class="secondary" onclick={() => show('numbers')}>Back</button>
-          </div>
-        {:else}
-          <Field
-            id="producer"
-            label="Producer"
-            text
-            autocomplete="organization"
-            maxlength={80}
-            bind:value={producer}
-            onblur={touch('producer')}
-            messages={shown('producer')}
-          >
-            The names go on the proof and into the file names.
-          </Field>
-          <Field
-            id="sku"
-            label="Drink"
-            text
-            maxlength={80}
-            bind:value={sku}
-            onblur={touch('sku')}
-            messages={shown('sku')}
-          />
-          <Field id="batch" label="Vintage or batch" text maxlength={40} bind:value={batch}>
-            If the label has one.
-          </Field>
-
-          {#if account && paymentNotice}
-            <p class="msg {paymentNotice.kind}" role="status">
-              {paymentNotice.text}
-              {#if unconfirmed !== undefined && !confirming}
-                <button
-                  type="button"
-                  class="link"
-                  onclick={() => confirmPayment(unconfirmed ?? null)}
-                >
-                  Check again
-                </button>
-              {/if}
-            </p>
-          {/if}
-
-          <ul class="ways">
-            <li>
-              <div>
-                <h2>Print-ready files</h2>
-                <p id="print-hint">{printLine}</p>
-              </div>
-              {#if account?.printReady}
-                <button
-                  type="button"
-                  class="primary"
-                  bind:this={printButton}
-                  onclick={() => exportSku('print')}
-                  aria-describedby="print-hint"
-                  disabled={busy}
-                >
-                  {exporting === 'print' ? 'Making the files…' : 'Make print-ready files'}
-                </button>
-              {:else if account && exportProduct && !confirming}
-                <button
-                  type="button"
-                  class="primary"
-                  onclick={buyExport}
-                  aria-describedby="print-hint"
-                  disabled={busy}
-                >
-                  {buying ? 'Opening checkout…' : `Buy for ${price}`}
-                </button>
-              {:else if !account && exportProduct}
-                <a class="secondary" href="/sign-in">Sign in to buy</a>
-              {/if}
-            </li>
-            <li>
-              <div>
-                <h2>Free preview</h2>
-                <p id="free-hint">{freeLine}</p>
-              </div>
-              {#if freeLeft}
-                <button
-                  type="button"
-                  class={printFirst ? 'secondary' : 'primary'}
-                  onclick={() => (account ? exportSku('preview') : exportPreview())}
-                  aria-describedby="free-hint"
-                  disabled={busy}
-                >
-                  {exporting === 'preview' ? 'Making the files…' : 'Make the free preview'}
-                </button>
-              {/if}
-            </li>
-          </ul>
-
-          {#if exportError}
-            <p class="msg block" role="alert">{exportError}</p>
-          {/if}
-
-          {#if files.length > 0}
-            <MadeFiles
-              title={filesEdition === 'print' ? 'Your print-ready files' : 'Your preview files'}
-              {files}
-              {zip}
-              onkept={() => (filesKept = true)}
-              bind:heading={filesHeading}
+              name="units"
+              legend="Units on the label"
+              options={unitOptions}
+              bind:value={form.units}
             />
-          {/if}
-          {#if account && skuExports.length > 0}
-            <ExportHistory exports={skuExports} />
-          {/if}
+            {#if typedByHand}
+              <div class="msg">
+                <p>This label was saved with figures typed by hand: {typedByHand}.</p>
+                <Messages id="servings-msg" messages={shown('servings')} />
+                <button type="button" class="link" onclick={useCalculated}>
+                  Use the calculated figures
+                </button>
+              </div>
+            {/if}
+            <div class="next">
+              <button type="button" class="secondary" onclick={() => show('drink')}>Back</button>
+              <button type="submit" class="primary">Next: panel <Arrow /></button>
+            </div>
+          {:else if step === 'panel'}
+            <h1 tabindex="-1" bind:this={stepHeading}>Choose the size and the ink</h1>
+            {@render notice()}
+            <Choice
+              name="width"
+              legend="Width on the label, in millimetres"
+              options={widthOptions}
+              bind:value={form.width}
+              messages={form.width === 'custom' ? [] : shown('width_mm')}
+            >
+              {fit}
+            </Choice>
+            {#if form.width === 'custom'}
+              <Field
+                id="width-custom"
+                label="Your width, {config.widthLimitsMm.min} to {config.widthLimitsMm.max}"
+                unit="mm"
+                bind:value={form.widthCustom}
+                onblur={touch('width_mm')}
+                messages={shown('width_mm')}
+                messagesId="width_mm-msg"
+              />
+            {/if}
+            <Choice name="colour" legend="Ink" options={inkOptions} bind:value={form.colour}>
+              {inkHints[form.colour]}
+            </Choice>
+            <div class="next">
+              <button type="button" class="secondary" onclick={() => show('serving')}>Back</button>
+              <button type="submit" class="primary">Next: files <Arrow /></button>
+            </div>
+          {:else}
+            <h1 tabindex="-1" bind:this={stepHeading}>Name the label and get the files</h1>
+            <p class="lead">The names go on the proof and into the file names.</p>
+            <Field
+              id="producer"
+              label="Producer"
+              text
+              autocomplete="organization"
+              maxlength={80}
+              bind:value={producer}
+              onblur={touch('producer')}
+              messages={shown('producer')}
+            />
+            <div class="two">
+              <Field
+                id="sku"
+                label="Drink"
+                text
+                maxlength={80}
+                bind:value={sku}
+                onblur={touch('sku')}
+                messages={shown('sku')}
+              />
+              <Field
+                id="batch"
+                label="Vintage or batch, if any"
+                text
+                maxlength={40}
+                bind:value={batch}
+              />
+            </div>
 
-          {#if !account}
-            <p class="hint">
-              <a href="/sign-in">Sign in</a> to save this label and keep a record of its files.
-            </p>
-          {/if}
-          <p class="hint">Rules version {config.rulesVersion}.</p>
-          <Checks checks={checkList} error={previewError} />
-          <div class="next">
-            <button type="button" class="secondary" onclick={() => show('print')}>Back</button>
-            {#if account}
-              <button type="button" class="secondary" onclick={saveSku} disabled={busy}>
-                {saving ? 'Saving…' : skuId ? 'Save changes' : 'Save label'}
-              </button>
-              <p class="saved" role="status">
-                {skuId ? (unsaved ? 'Unsaved changes.' : 'Saved to My labels.') : ''}
+            {#if account && paymentNotice}
+              <p class="msg {paymentNotice.kind}" role="status">
+                {paymentNotice.text}
+                {#if unconfirmed !== undefined && !confirming}
+                  <button
+                    type="button"
+                    class="link"
+                    onclick={() => confirmPayment(unconfirmed ?? null)}
+                  >
+                    Check again
+                  </button>
+                {/if}
               </p>
             {/if}
-          </div>
-        {/if}
+
+            <ul class="ways">
+              <li>
+                <div>
+                  <h2>Print-ready files</h2>
+                  <p id="print-hint">{printLine}</p>
+                </div>
+                {#if account?.printReady}
+                  <button
+                    type="button"
+                    class="primary"
+                    bind:this={printButton}
+                    onclick={() => exportSku('print')}
+                    aria-describedby="print-hint"
+                    disabled={busy}
+                  >
+                    {exporting === 'print' ? 'Making the files…' : 'Make print-ready files'}
+                  </button>
+                {:else if account && exportProduct && !confirming}
+                  <button
+                    type="button"
+                    class="primary"
+                    onclick={buyExport}
+                    aria-describedby="print-hint"
+                    disabled={busy}
+                  >
+                    {buying ? 'Opening checkout…' : `Buy for ${price}`}
+                  </button>
+                {:else if !account && exportProduct}
+                  <a class="secondary" href="/sign-in">Sign in to buy</a>
+                {/if}
+              </li>
+              <li>
+                <div>
+                  <h2>Free preview</h2>
+                  <p id="free-hint">{freeLine}</p>
+                </div>
+                {#if freeLeft}
+                  <button
+                    type="button"
+                    class={printFirst ? 'secondary' : 'primary'}
+                    onclick={() => (account ? exportSku('preview') : exportPreview())}
+                    aria-describedby="free-hint"
+                    disabled={busy}
+                  >
+                    {exporting === 'preview' ? 'Making the files…' : 'Make the free preview'}
+                  </button>
+                {/if}
+              </li>
+            </ul>
+
+            {#if exportError}
+              <p class="msg block" role="alert">{exportError}</p>
+            {/if}
+
+            {#if files.length > 0}
+              <MadeFiles
+                title={filesEdition === 'print' ? 'Your print-ready files' : 'Your preview files'}
+                {files}
+                {zip}
+                onkept={() => (filesKept = true)}
+                bind:heading={filesHeading}
+              />
+            {/if}
+            {#if account && skuExports.length > 0}
+              <ExportHistory exports={skuExports} />
+            {/if}
+
+            {#if !account}
+              <p class="hint">
+                <a href="/sign-in">Sign in</a> to save this label and keep a record of its files.
+              </p>
+            {/if}
+            <p class="hint">Rules version {config.rulesVersion}.</p>
+            <div class="next">
+              <button type="button" class="secondary" onclick={() => show('panel')}>Back</button>
+              {#if account}
+                <button type="button" class="secondary" onclick={saveSku} disabled={busy}>
+                  {saving ? 'Saving…' : skuId ? 'Save changes' : 'Save label'}
+                </button>
+                <p class="saved" role="status">
+                  {skuId ? (unsaved ? 'Unsaved changes.' : 'Saved to My labels.') : ''}
+                </p>
+              {/if}
+            </div>
+          {/if}
+        </form>
       </div>
-      {#if step === 'numbers'}
-        <svg class="line" aria-hidden="true"><path d={line} /></svg>
-      {/if}
-    </form>
+
+      <div class="stage" class:last={step === 'files'}>
+        <Stage
+          {form}
+          {step}
+          name={sku}
+          {statement}
+          {preview}
+          wording={config.wording}
+          checks={checkList}
+          error={previewError}
+          {loading}
+          bind:pxPerMm
+        />
+      </div>
+    </div>
   {/if}
 </main>
 
+{#snippet notice()}
+  {#if stepNotice}
+    <p class="msg block" role="alert">{stepNotice}</p>
+  {/if}
+{/snippet}
+
 <style>
-  /* In the header, before its last button. */
-  .steps {
-    position: absolute;
-    z-index: 3;
-    top: 0;
-    right: calc(var(--gutter) + 68px);
-    display: flex;
-    align-items: center;
-    height: var(--bar);
-    --under: var(--red);
-  }
-  .step {
-    position: relative;
+  .make {
     display: grid;
-    grid-template: auto 1fr / minmax(0, 5fr) minmax(0, 7fr);
-    min-height: calc(100vh - var(--bar));
-  }
-  .step.numbers {
-    column-gap: 88px;
-    padding: 0 var(--gutter);
-  }
-  h1 {
-    max-width: 8.6em;
-    padding: 24px 0 14px;
-    font-size: clamp(44px, 4.4vw, 60px);
+    grid-template-columns: minmax(0, 448px) minmax(0, 1fr);
+    gap: 0 64px;
+    align-items: start;
+    padding-top: 16px;
   }
   .stage {
-    grid-area: 1 / 2 / 3 / 3;
-  }
-  .numbers .stage {
     position: sticky;
-    top: 32px;
-    align-self: start;
-    max-width: 760px;
-    margin-top: 32px;
+    top: 16px;
   }
-  .ask {
-    padding-bottom: 40px;
+  h1 {
+    margin: 56px 0 40px;
   }
-  .files .ask {
-    padding-top: 10px;
+  .lead {
+    margin-top: -24px;
   }
-  /* The red reaches the edges of the window, under the header. */
-  .print h1,
-  .files h1,
-  .print .ask,
-  .files .ask {
-    margin: 0 56px 0 var(--gutter);
+  .two {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0 16px;
   }
-  .print .stage,
-  .files .stage {
-    position: sticky;
-    top: 0;
-    align-self: start;
-    height: 100vh;
-    margin-top: calc(-1 * var(--bar));
-  }
-  .line {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    overflow: visible;
-    pointer-events: none;
-    fill: none;
-    stroke: var(--red);
-    stroke-width: 1.5;
-  }
-  .rows {
-    margin-top: 6px;
-    border-top: 1px solid var(--ink);
-  }
-  details {
+  .more {
+    margin-top: 40px;
     border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+  }
+  .more[open] {
+    padding-bottom: 28px;
   }
   summary {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    min-height: 52px;
+    min-height: 64px;
     list-style: none;
     cursor: pointer;
   }
@@ -1392,20 +1316,20 @@
   }
   summary::after {
     content: '+';
-    font-size: 24px;
+    font-size: 26px;
   }
-  details[open] summary::after {
+  .more[open] summary::after {
     content: '\2013';
   }
-  details .hint {
+  .more .hint {
     margin-top: 0;
   }
   .tick {
     display: flex;
-    gap: 12px;
-    align-items: center;
+    gap: 14px;
+    align-items: flex-start;
     min-height: 44px;
-    margin: 12px 0 6px;
+    margin-top: 20px;
     cursor: pointer;
   }
   .tick input {
@@ -1413,135 +1337,105 @@
     width: 24px;
     height: 24px;
     margin: 0;
-    accent-color: var(--ink);
+    accent-color: var(--drink);
   }
   .next {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 14px 24px;
-    padding-top: 22px;
+    gap: 16px;
+    margin-top: 48px;
+  }
+  .next .secondary {
+    min-height: 60px;
+    padding: 0 26px;
+    font-size: var(--text);
   }
   .next .primary {
-    flex: 1 0 100%;
-  }
-  .next .link {
-    min-height: 44px;
-  }
-  .waiting,
-  .waiting:hover {
-    background: var(--paper);
-    color: var(--mid);
-    box-shadow: inset 0 0 0 1px #a19b97;
+    margin-left: auto;
   }
   .saved {
-    font-size: 15px;
-    color: var(--mid);
+    font-size: var(--note);
+    color: var(--muted);
   }
   .ways {
-    margin-top: 12px;
+    margin-top: 48px;
+    border-top: 1px solid var(--line);
   }
   .ways li {
     display: grid;
-    gap: 16px;
-    padding: 20px 0 24px;
-    border-bottom: 1px solid var(--ink);
+    gap: 20px;
+    justify-items: start;
+    padding: 28px 0 32px;
+    border-bottom: 1px solid var(--line);
+  }
+  .ways ~ .hint {
+    margin-top: 24px;
   }
   .ways p {
-    margin-top: 6px;
-    font-size: 15px;
-    color: var(--mid);
+    margin-top: 8px;
+    color: var(--muted);
+  }
+  @media (max-width: 1240px) {
+    .make {
+      grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
+      gap: 0 40px;
+    }
   }
 
-  @media (min-width: 900px) and (max-height: 780px) {
-    h1 {
-      padding-top: 10px;
-      font-size: 44px;
-    }
-  }
-  @media (max-width: 1199px) {
-    .step.numbers {
-      column-gap: 72px;
-    }
-    .print h1,
-    .files h1,
-    .print .ask,
-    .files .ask {
-      margin-right: 36px;
-    }
-  }
-  /* On a phone: the title, the statement, then the questions, with the way on at the bottom. */
-  @media (max-width: 899px) {
-    .steps {
-      right: calc(var(--gutter) + 38px);
-    }
-    .step,
-    .step.numbers {
+  /* On a phone: the steps, the title, the label so far, then the questions. */
+  @media (max-width: 760px) {
+    .make {
       display: flex;
       flex-direction: column;
-      min-height: calc(100svh - var(--bar));
+      align-items: stretch;
+      padding-top: 4px;
     }
-    .step.numbers {
-      padding-right: calc(var(--gutter) + 16px);
+    .work,
+    .step {
+      display: contents;
     }
-    h1,
-    .print h1,
-    .files h1 {
-      max-width: none;
-      margin-right: var(--gutter);
-      padding: 8px 0 16px;
-      font-size: 33px;
-      line-height: 1.06;
-    }
-    .numbers h1 {
-      margin-right: 0;
-    }
-    .numbers .stage,
-    .print .stage,
-    .files .stage {
+    .stage {
       position: static;
-      align-self: stretch;
-      width: auto;
-      max-width: none;
-      height: auto;
-      margin: 0;
+      order: 1;
     }
-    .ask {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      padding-bottom: 0;
-    }
-    .print .ask,
-    .files .ask {
-      margin-right: var(--gutter);
-    }
-    .next {
-      position: sticky;
-      z-index: 2;
-      bottom: 0;
-      gap: 0 24px;
-      margin: auto 0 0;
-      padding: 12px 0 calc(14px + env(safe-area-inset-bottom, 0px));
-      background: var(--paper);
-    }
-    .numbers .next {
-      margin-right: -16px;
-    }
-    .print .next {
-      flex-wrap: nowrap;
-    }
-    .print .next .primary {
-      flex: 1;
+    .step > :global(*) {
       order: 2;
     }
-    .print .next .secondary {
-      min-height: 60px;
+    .step > h1 {
+      order: 0;
+      margin: 36px 0 24px;
     }
-    /* The files have their own buttons above; these stay out of their way. */
-    .files .next {
-      position: static;
+    .lead {
+      margin-top: 28px;
+    }
+    /* What is still missing comes first; the rest of the list waits for the last step. */
+    .stage:not(.last) :global(.checks .done ~ .done) {
+      display: none;
+    }
+    .next {
+      position: fixed;
+      z-index: 6;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      flex-wrap: nowrap;
       gap: 12px;
+      margin: 0;
+      padding: 12px 20px calc(12px + env(safe-area-inset-bottom, 0px));
+      border-top: 1px solid var(--line);
+      background: var(--paper);
+    }
+    .next .secondary {
+      padding: 0 20px;
+      font-size: 16px;
+    }
+    .next .primary {
+      flex: 1;
+      padding: 0 16px;
+    }
+    .ways .primary {
+      width: 100%;
     }
   }
 </style>

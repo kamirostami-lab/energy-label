@@ -1,6 +1,8 @@
 <script lang="ts">
   import { BEVERAGE_TYPES } from '@energy-panel/panel/settings';
+  import Vessel from '$lib/components/Vessel.svelte';
   import { api, shortDate, type Account, type SkuSummary } from '$lib/account';
+  import { DRINKS, vesselFor } from '$lib/drinks';
   import { session } from '$lib/session.svelte';
   import { volume } from '$lib/steps';
 
@@ -138,6 +140,9 @@
     }
   }
 
+  // All containers in the list are drawn at one scale.
+  const SPACE = { halfWidth: 46, height: 300 };
+
   /** "Komms-Haus. Fortified wine, 21.1%, 720 mL", as far as it has been entered. */
   function describe(sku: SkuSummary): string {
     const { abv, package_ml } = sku.inputs;
@@ -205,7 +210,15 @@
     {:else}
       <ul class="labels">
         {#each skus as sku (sku.id)}
+          {@const type = sku.beverageType ?? 'other'}
           <li>
+            <Vessel
+              kind={vesselFor(type, sku.options.package_word ?? '')}
+              drink={DRINKS[type]}
+              totalMl={sku.inputs.package_ml}
+              servingMl={sku.inputs.serving_ml}
+              space={SPACE}
+            />
             <div class="name">
               <h2>{sku.name}{sku.vintageOrBatch ? `, ${sku.vintageOrBatch}` : ''}</h2>
               <p>{describe(sku)}</p>
@@ -333,46 +346,52 @@
   .bar {
     display: flex;
     flex-wrap: wrap;
-    gap: 24px;
+    gap: 28px;
     align-items: flex-end;
     justify-content: space-between;
   }
   .empty {
-    margin: 36px 0 22px;
+    margin: 48px 0 28px;
   }
   .labels {
-    margin-top: 48px;
-    border-top: 1px solid var(--ink);
+    margin-top: 56px;
+    border-top: 1px solid var(--line);
   }
   .labels li {
     display: grid;
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) auto auto;
-    gap: 0 24px;
+    grid-template-columns: 56px minmax(0, 3fr) minmax(0, 2fr) auto auto;
+    gap: 0 28px;
     align-items: center;
-    padding: 18px 0;
-    border-bottom: 1px solid var(--ink);
+    padding: 20px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .labels :global(svg) {
+    width: 56px;
+    height: 80px;
   }
   .labels h2 {
+    font-size: 20px;
+    line-height: 1.35;
     overflow-wrap: anywhere;
   }
   .labels p {
     margin-top: 4px;
-    font-size: 15px;
-    color: var(--mid);
+    font-size: var(--note);
+    color: var(--muted);
   }
   .labels .state p:first-child {
     color: var(--ink);
   }
   .labels .link {
     min-height: 44px;
-    font-size: 15px;
+    font-size: var(--note);
   }
   .actions {
-    margin-top: 24px;
+    margin-top: 32px;
   }
   .saved {
-    margin-top: 14px;
-    font-weight: 500;
+    margin-top: 20px;
+    color: var(--drink);
   }
   .actions .saved {
     margin-top: 0;
@@ -380,52 +399,52 @@
   .account {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 480px));
-    gap: 56px 88px;
-    margin-top: 80px;
-  }
-  .account h2 {
-    padding-top: 16px;
-    border-top: 1px solid var(--ink);
+    gap: 72px 96px;
+    margin-top: 112px;
   }
   .quiet {
-    margin-top: 12px;
-    color: var(--mid);
+    margin-top: 16px;
+    color: var(--muted);
   }
   .account .hint {
-    margin-top: 14px;
+    margin-top: 20px;
   }
   .field .hint {
-    margin-top: 8px;
+    margin-top: 12px;
   }
   .danger {
+    border-color: var(--block);
     color: var(--block);
-    box-shadow: inset 0 0 0 1px var(--block);
   }
 
-  @media (max-width: 899px) {
+  @media (max-width: 760px) {
     .labels {
-      margin-top: 32px;
+      margin-top: 40px;
     }
     .labels li {
-      grid-template-columns: minmax(0, 1fr) auto;
-      gap: 6px 16px;
-      padding: 16px 0;
+      grid-template-columns: 44px minmax(0, 1fr) auto;
+      gap: 4px 16px;
+    }
+    .labels :global(svg) {
+      grid-row: 1 / 3;
+      width: 44px;
+      height: 72px;
     }
     .labels .state {
       grid-row: 2;
-      grid-column: 1;
+      grid-column: 2;
     }
     .labels .secondary {
       grid-row: 1;
-      grid-column: 2;
+      grid-column: 3;
     }
     .labels .link {
       grid-row: 2;
-      grid-column: 2;
+      grid-column: 3;
     }
     .account {
       grid-template-columns: minmax(0, 1fr);
-      margin-top: 60px;
+      margin-top: 88px;
     }
   }
 </style>

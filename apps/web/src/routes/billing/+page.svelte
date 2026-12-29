@@ -243,82 +243,75 @@
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     grid-template-rows: repeat(8, auto);
-    gap: 0 40px;
-    margin-top: 48px;
+    gap: 0 64px;
+    margin-top: 72px;
   }
   .offers li {
     display: grid;
     grid-row: span 8;
     grid-template-rows: subgrid;
-    border-top: 1px solid var(--ink);
   }
   .offers h2 {
-    padding-top: 16px;
-    font-family: var(--font);
-    font-size: 16px;
-    font-weight: 600;
-    line-height: 1.4;
-    letter-spacing: 0;
+    font-size: 20px;
+    color: var(--drink);
   }
   .price {
-    padding: 8px 0 28px;
-    font-family: var(--serif);
-    font-size: clamp(38px, 3.7vw, 52px);
-    line-height: 1.05;
-    letter-spacing: -0.02em;
+    padding: 12px 0 36px;
+    font-size: var(--title);
+    line-height: 1.1;
+    letter-spacing: -0.03em;
   }
   .fact {
-    padding: 12px 0;
+    padding: 16px 0;
     border-top: 1px solid var(--line);
   }
   .action {
-    padding-top: 20px;
+    padding-top: 28px;
     border-top: 1px solid var(--line);
   }
-  .action .primary {
-    width: 100%;
-  }
   .terms {
-    margin-top: 32px;
-    color: var(--mid);
+    margin-top: 48px;
+    color: var(--muted);
   }
   .head .terms {
     margin-top: 4px;
   }
   .current {
-    font-weight: 600;
+    font-weight: 500;
+    color: var(--drink);
   }
   section {
     max-width: 480px;
-    margin-top: 64px;
-  }
-  section h2 {
-    padding-top: 16px;
-    border-top: 1px solid var(--ink);
+    margin-top: 88px;
   }
   section ul {
-    margin: 14px 0 20px;
+    margin: 20px 0 28px;
   }
   section li {
-    padding: 3px 0;
+    padding: 4px 0;
   }
 
-  @media (max-width: 899px) {
+  @media (max-width: 1080px) {
+    .offers {
+      gap: 0 32px;
+    }
+  }
+  @media (max-width: 760px) {
     .offers {
       grid-template-columns: minmax(0, 1fr);
       grid-template-rows: none;
-      gap: 44px;
-      margin-top: 32px;
+      gap: 72px;
+      margin-top: 56px;
     }
     .offers li {
       grid-row: auto;
       grid-template-rows: none;
     }
     .price {
-      padding-bottom: 18px;
+      padding-bottom: 24px;
     }
     .fact {
-      padding: 9px 0;
+      padding: 14px 0;
     }
   }
 </style>
