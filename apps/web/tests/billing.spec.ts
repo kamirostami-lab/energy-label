@@ -3,7 +3,7 @@
 // plans page, the billing portal, and axe-core on the prices page (Build Brief 01 sections 3 and 8).
 import { expect, test, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import { checkAxe, enterFsanzExample, nav, signIn, uniqueEmail } from './helpers';
+import { checkAxe, enterFsanzExample, openPlace, signIn, uniqueEmail } from './helpers';
 
 /** Signs in, names the organisation, and starts a new label. */
 async function producerAtGenerator(page: Page) {
@@ -66,7 +66,7 @@ test('subscribes on the prices page, exports without limit, and cancels in the p
   page,
 }) => {
   await signIn(page, uniqueEmail());
-  await nav(page, 'Prices').click();
+  await openPlace(page, 'Prices');
   await expect(page.getByRole('heading', { name: 'Prices' })).toBeVisible();
   await expect(page.getByText('No plan.')).toBeVisible();
   await checkAxe(page);
@@ -80,7 +80,7 @@ test('subscribes on the prices page, exports without limit, and cancels in the p
   await expect(page.getByText('Your plan is active.')).toBeVisible();
   await checkAxe(page);
 
-  await nav(page, 'New label').click();
+  await openPlace(page, 'New label');
   await enterFsanzExample(page);
   await page.getByLabel('Producer').fill('Komms-Haus');
   await page.getByLabel('Drink', { exact: true }).fill('On the plan');
@@ -91,7 +91,7 @@ test('subscribes on the prices page, exports without limit, and cancels in the p
   }
   await expect(page.locator('ol.history > li').first()).toContainText('Print-ready, on the plan');
 
-  await nav(page, 'Prices').click();
+  await openPlace(page, 'Prices');
   await page.getByRole('button', { name: 'Manage plan and invoices' }).click();
   await expect(page.getByRole('heading', { name: 'Test billing portal' })).toBeVisible();
   await page.getByRole('button', { name: 'Cancel now' }).click();

@@ -35,28 +35,25 @@
 
 <style>
   section {
-    margin-top: 26px;
+    padding: 24px 0 8px;
   }
-  h2 {
-    font-size: 16px;
+  .history {
+    margin-top: 12px;
   }
   .history > li {
-    padding: 12px 0;
-    border-bottom: 1px solid var(--line);
-    font-size: 14px;
-  }
-  b {
-    font-weight: 600;
+    padding: 14px 0;
+    border-top: 1px solid var(--line);
+    font-size: 15px;
   }
   p {
-    font-size: 13px;
-    color: var(--muted);
+    font-size: 14px;
+    color: var(--mid);
   }
   ul {
     margin: 6px 0;
   }
   ul li {
-    padding: 3px 0;
+    padding: 4px 0;
     overflow-wrap: anywhere;
   }
   .hash {

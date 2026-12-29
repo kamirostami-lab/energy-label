@@ -1,50 +1,77 @@
 /*
-  Energy Panel's screens. Four shapes, each with one meaning: a black pill leads on, an outlined
-  pill is any other action, a white box takes a typed value, and a grey bar offers a choice whose
-  chosen part wears the drink's colour. Red is for a value to correct.
+  Energy Panel's screens, in red, white and black. Four shapes, each with one meaning: a black bar
+  leads on, an outlined bar is any other action, a tinted box with a red line under it takes a typed
+  value, and a round pill is a choice. Titles and numbers are set in Bodoni Moda, the rest in
+  Instrument Sans.
 */
 
 @font-face {
-  font-family: 'Host Grotesk';
+  font-family: 'Bodoni Moda';
   font-style: normal;
   font-display: swap;
-  font-weight: 300 800;
-  src: url('/fonts/host-grotesk-latin-ext.woff2') format('woff2');
+  font-weight: 400;
+  src: url('/fonts/bodoni-moda-latin-ext.woff2') format('woff2');
   unicode-range:
     U+100-107, U+10A-11B, U+11E-123, U+126-130, U+132-133, U+136-137, U+139-148, U+14A-151,
     U+154-15B, U+15E-165, U+168-17E, U+218-21B, U+1E80-1E85, U+1E9E, U+1EF2-1EF3;
 }
 
 @font-face {
-  font-family: 'Host Grotesk';
+  font-family: 'Bodoni Moda';
   font-style: normal;
   font-display: swap;
-  font-weight: 300 800;
-  src: url('/fonts/host-grotesk-latin.woff2') format('woff2');
+  font-weight: 400;
+  src: url('/fonts/bodoni-moda-latin.woff2') format('woff2');
   unicode-range:
     U+20-7E, U+A0-FF, U+131, U+152-153, U+2C6, U+2DA, U+2DC, U+2013-2014, U+2018-201A, U+201C-201E,
     U+2022, U+2026, U+2039-203A, U+20AC, U+2122, U+2212;
 }
 
+@font-face {
+  font-family: 'Instrument Sans';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 600;
+  src: url('/fonts/instrument-sans-latin-ext.woff2') format('woff2');
+  unicode-range:
+    U+100-107, U+10A-11B, U+11E-123, U+126-130, U+132-133, U+136-137, U+139-148, U+14A-151,
+    U+154-15B, U+15E-165, U+168-17E, U+218-21B, U+1E80-1E85, U+1E9E, U+1EF2-1EF3;
+}
+
+@font-face {
+  font-family: 'Instrument Sans';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 600;
+  src: url('/fonts/instrument-sans-latin.woff2') format('woff2');
+  unicode-range:
+    U+20-7E, U+A0-FF, U+131, U+152-153, U+2C6, U+2DA, U+2DC, U+2013-2014, U+2018-201A, U+201C-201E,
+    U+2022, U+2026, U+2039-203A, U+20AC, U+2122, U+2212;
+}
+
+/* The unfinished statement only: the finished one is an image from the API. */
+@font-face {
+  font-family: 'IBM Plex Sans';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url('/fonts/ibm-plex-sans-latin.woff2') format('woff2');
+}
+
 :root {
-  --font: 'Host Grotesk', 'Helvetica Neue', Arial, sans-serif;
-  --ink: #15161a;
-  --muted: #4c515b;
-  --line: #dfe2e7;
-  --edge: #878d98;
-  --track: #eef0f3;
+  --font: 'Instrument Sans', 'Helvetica Neue', Arial, sans-serif;
+  --serif: 'Bodoni Moda', Didot, 'Bodoni 72', 'Times New Roman', serif;
+  /* White text on the red, and the red as text on white, meet WCAG AA. */
+  --red: #e02b1e;
+  --tint: #fdeae7;
+  --ink: #151515;
+  --mid: #66625f;
+  --line: #dcd8d5;
   --paper: #ffffff;
-  --block: #b3141b;
-  --block-soft: #fdeeee;
-  --warn-soft: #fff4cc;
-  --ok: #1e6b35;
-  --focus: #1b5cff;
-  /* The drink on screen (src/lib/drinks.ts); wine until one is chosen. */
-  --drink: #7d1230;
-  --band: #c6284d;
-  --band-alt: #e8839b;
-  --ground: #faeaed;
-  --gutter: max(24px, calc((100% - 1232px) / 2));
+  /* A value to correct. */
+  --block: #9c1408;
+  --gutter: 40px;
+  --bar: 76px;
   color-scheme: light;
 }
 
@@ -63,8 +90,14 @@ body {
   margin: 0;
   background: var(--paper);
   color: var(--ink);
-  font: 15px/1.5 var(--font);
+  font: 16px/1.45 var(--font);
+  -webkit-font-smoothing: antialiased;
   overflow-x: clip;
+}
+
+/* What lies behind the menu and the printed size keeps still. */
+html:has(dialog[open]) {
+  overflow: hidden;
 }
 
 h1,
@@ -83,12 +116,28 @@ fieldset {
 }
 
 h1,
-h2,
-h3 {
-  font-weight: 600;
-  line-height: 1.15;
-  letter-spacing: -0.015em;
+h2 {
+  font-family: var(--serif);
+  font-weight: 400;
   text-wrap: balance;
+}
+
+h1 {
+  font-size: clamp(36px, 4.6vw, 64px);
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+}
+
+h2 {
+  font-size: 28px;
+  line-height: 1.1;
+  letter-spacing: -0.012em;
+}
+
+h3 {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
 }
 
 ul,
@@ -102,12 +151,17 @@ svg {
 
 a {
   color: inherit;
-  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+b {
+  font-weight: 600;
 }
 
 :focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: 2px;
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
 }
 
 [tabindex='-1']:focus {
@@ -136,15 +190,10 @@ a {
   padding-top: 40px;
 }
 
-.head h1 {
-  font-size: 32px;
-  letter-spacing: -0.025em;
-}
-
 .head p {
-  max-width: 62ch;
-  margin-top: 10px;
-  color: var(--muted);
+  max-width: 54ch;
+  margin-top: 20px;
+  color: var(--mid);
 }
 
 /* Actions */
@@ -153,39 +202,44 @@ a {
 .secondary {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  gap: 10px;
-  border-radius: 99px;
+  justify-content: space-between;
+  gap: 28px;
+  min-height: 60px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 0;
   font: inherit;
-  font-weight: 600;
+  font-weight: 500;
+  text-align: left;
   text-decoration: none;
   cursor: pointer;
 }
 
 .primary {
-  min-height: 50px;
-  padding: 0 24px;
-  border: 0;
   background: var(--ink);
   color: #fff;
-  font-size: 15.5px;
+  font-size: 17px;
 }
 
 .primary:hover {
-  background: #34363e;
+  background: #3a3634;
+}
+
+.primary:focus-visible {
+  outline-color: var(--ink);
 }
 
 .secondary {
-  min-height: 44px;
+  min-height: 48px;
   padding: 0 18px;
-  border: 1.5px solid var(--ink);
   background: var(--paper);
   color: var(--ink);
-  font-size: 14px;
+  font-size: 15px;
+  box-shadow: inset 0 0 0 1px var(--ink);
 }
 
 .secondary:hover {
-  background: var(--track);
+  background: #f3f1ef;
 }
 
 .primary:disabled,
@@ -200,9 +254,9 @@ button.link {
   background: none;
   color: inherit;
   font: inherit;
-  font-weight: 500;
   text-decoration: underline;
-  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
   cursor: pointer;
 }
 
@@ -213,132 +267,83 @@ button.link {
   align-items: center;
 }
 
-/* Fields */
+/* Fields outside the steps, with their label above them. */
 
-.field {
-  margin-top: 20px;
+.wrap .field {
+  margin-top: 22px;
 }
 
-.field > label,
-fieldset > legend {
+.wrap .field > label,
+legend {
   display: block;
-  margin-bottom: 7px;
+  margin-bottom: 8px;
   padding: 0;
-  font-size: 13.5px;
   font-weight: 500;
-  color: var(--muted);
 }
 
 input[type='text'],
 input[type='email'],
 select {
   width: 100%;
-  height: 52px;
-  padding: 0 14px;
-  border: 1.5px solid var(--edge);
-  border-radius: 10px;
-  background: var(--paper);
-  color: var(--ink);
-  font: inherit;
-  font-size: 17px;
-  font-weight: 500;
-}
-
-.box {
-  display: flex;
-  height: 52px;
-  border: 1.5px solid var(--edge);
-  border-radius: 10px;
-  background: var(--paper);
-  overflow: hidden;
-}
-
-.box input[type] {
-  flex: 1;
-  width: 100%;
-  height: auto;
-  padding: 0 14px;
+  height: 54px;
+  padding: 0 12px;
   border: 0;
   border-radius: 0;
-  background: none;
-  font-size: 19px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  font-variant-numeric: tabular-nums;
+  background: var(--tint);
+  box-shadow: inset 0 -1px 0 var(--red);
+  color: var(--ink);
+  font: inherit;
+  font-size: 18px;
+}
+
+input[type='text']:focus,
+input[type='email']:focus,
+select:focus {
   outline: 0;
-}
-
-.box input::placeholder {
-  font-weight: 400;
-  color: #6f7580;
-}
-
-.box .unit {
-  display: flex;
-  align-items: center;
-  padding: 0 14px;
-  border-left: 1.5px solid var(--line);
-  background: var(--track);
-  font-size: 13.5px;
-  color: var(--muted);
-  white-space: nowrap;
-}
-
-.box:focus-within {
-  border-color: var(--ink);
-  box-shadow: 0 0 0 2px var(--ink);
-}
-
-.box.wrong {
-  border-color: var(--block);
-  box-shadow: 0 0 0 1px var(--block);
+  box-shadow: inset 0 0 0 2px var(--ink);
 }
 
 input[aria-invalid='true'] {
-  border-color: var(--block);
+  box-shadow: inset 0 0 0 2px var(--block);
 }
 
 .hint {
-  margin-top: 7px;
-  font-size: 13px;
-  line-height: 1.45;
-  color: var(--muted);
+  margin-top: 8px;
+  font-size: 14px;
+  color: var(--mid);
 }
 
 /* Messages about the page, where a message about a field stands under the field. */
 
 .msg {
-  margin-top: 14px;
-  padding: 12px 14px;
-  border-radius: 10px;
-  background: var(--track);
-  font-size: 13.5px;
-  line-height: 1.45;
+  margin-top: 18px;
+  padding: 14px 16px;
+  border: 1px solid var(--ink);
+  font-size: 15px;
 }
 
 .msg.block {
-  background: var(--block-soft);
+  border: 2px solid var(--block);
   color: var(--block);
   font-weight: 500;
 }
 
-.msg.warning {
-  background: var(--warn-soft);
-}
-
 .msg.ok {
-  background: var(--ground);
-  font-weight: 500;
+  border-color: var(--red);
 }
 
-@media (max-width: 760px) {
+@media (max-width: 899px) {
   :root {
-    --gutter: 18px;
+    --gutter: 20px;
+    --bar: 60px;
   }
   .head {
-    padding-top: 18px;
+    padding-top: 14px;
   }
-  .head h1 {
-    font-size: 26px;
+  .head p {
+    margin-top: 14px;
+  }
+  h2 {
+    font-size: 25px;
   }
 }

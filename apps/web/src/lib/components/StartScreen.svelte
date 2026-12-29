@@ -1,11 +1,12 @@
-<!-- The first screen: what the statement is, who needs it, and six drinks to start from. -->
+<!-- The first screen: what the statement is, at the size it prints, and the way in. -->
 <script lang="ts">
   import type { GeneratorConfig, GeneratorExample } from '@energy-panel/api/config';
-  import type { BeverageTypeId } from '@energy-panel/panel';
   import { longDate } from '$lib/account';
-  import { DRINKS, vesselFor } from '$lib/drinks';
+  import { readScreen, screen } from '$lib/screen.svelte';
+  import { onMount, type Snippet } from 'svelte';
   import Arrow from './Arrow.svelte';
-  import Vessel from './Vessel.svelte';
+  import Sheet from './Sheet.svelte';
+  import TrueSize from './TrueSize.svelte';
 
   interface Props {
     config: GeneratorConfig;
@@ -14,272 +15,250 @@
     price: string;
     /** Payments are switched on. Null until the server has answered. */
     selling: boolean | null;
-    onchoose: (id: BeverageTypeId) => void;
+    /** A label has been started and is still here. */
+    started: boolean;
+    onopen: () => void;
+    onnew: () => void;
+    /** A message above everything else. */
+    children?: Snippet;
   }
-  let { config, example, price, selling, onchoose }: Props = $props();
+  let { config, example, price, selling, started, onopen, onnew, children }: Props = $props();
 
-  // All six are drawn at one scale.
-  const SPACE = { halfWidth: 56, height: 300 };
-  const intro = $derived.by(() => {
-    const from = longDate(config.complianceDate);
-    return (
-      `Alcoholic drinks packaged from ${from} must carry this statement in Australia and New Zealand. ` +
-      'Enter three numbers about your drink. Energy Panel draws the statement in the format the ' +
-      'Food Standards Code sets, ready for your printer.'
-    );
-  });
+  let trueSize = $state<TrueSize | null>(null);
+  onMount(readScreen);
 
-  function choose(event: MouseEvent, id: BeverageTypeId) {
+  const src = $derived(`data:image/png;base64,${example.png}`);
+  const from = $derived(longDate(config.complianceDate));
+
+  function open(event: MouseEvent) {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; // a new tab
     event.preventDefault();
-    onchoose(id);
+    onopen();
   }
 </script>
 
-<div class="hello">
-  <div>
-    <h1>The energy statement for your drink label</h1>
-    <p>{intro}</p>
+<div class="first">
+  <div class="title">
+    {@render children?.()}
+    <h1>Your energy statement, at the size it prints</h1>
   </div>
-  <figure>
-    <figcaption>An example of the finished statement</figcaption>
-    <img src="data:image/png;base64,{example.png}" alt={example.description} />
+  <figure style:--screen="{screen.pxPerMm}px">
+    <Sheet {src} alt={example.description} widthMm={example.widthMm} heightMm={example.heightMm} />
+    <figcaption>
+      <span class="narrow">Example, a 750 mL wine</span>
+      <span class="wide">Example, enlarged here. It prints {example.widthMm} mm wide.</span>
+      <button type="button" class="link" onclick={() => trueSize?.open()}>
+        Check it on your bottle
+      </button>
+    </figcaption>
   </figure>
+  <div class="words">
+    <p>
+      Alcoholic drinks packaged from {from} must carry this statement in Australia and New Zealand.
+    </p>
+    <a class="primary" href="/#numbers" onclick={open}>
+      {started ? 'Continue your label' : 'Enter your numbers'}
+      <Arrow />
+    </a>
+    {#if started}
+      <button type="button" class="link" onclick={onnew}>Start a new label</button>
+    {/if}
+  </div>
 </div>
-
-<h2 class="ask">What are you labelling?</h2>
-<ul class="drinks">
-  {#each config.beverageTypes as type (type.id)}
-    {@const drink = DRINKS[type.id]}
-    <li>
-      <a
-        href="/?drink={type.id}"
-        style:background={drink.ground}
-        onclick={(event) => choose(event, type.id)}
-      >
-        <Vessel
-          kind={vesselFor(type.id, type.packageWord)}
-          {drink}
-          totalMl={drink.usual.ml}
-          servingMl={drink.usual.serving}
-          space={SPACE}
-        />
-        <strong style:color={drink.ink}>{type.label}</strong>
-        <span class="line">{drink.usual.line}</span>
-        <span class="arrow"><Arrow /></span>
-      </a>
-    </li>
-  {/each}
-</ul>
+<TrueSize
+  bind:this={trueSize}
+  {src}
+  alt={example.description}
+  widthMm={example.widthMm}
+  heightMm={example.heightMm}
+/>
 
 <div class="three">
   <section>
-    <h2>You enter</h2>
-    <ul>
-      <li><b>Alcohol</b> as a percentage</li>
-      <li><b>Volume</b> of the bottle, can or cask</li>
-      <li><b>Energy</b> in kJ per 100 mL, from your laboratory or the free FSANZ calculator</li>
-    </ul>
+    <h2>You enter four numbers</h2>
+    <p>
+      Alcohol, volume, serving size and energy. The energy comes from your laboratory report or from
+      the free FSANZ calculator.
+    </p>
   </section>
   <section>
-    <h2>You get</h2>
-    <ul>
-      <li><b>SVG and PDF</b> files that your designer or printer places on the label</li>
-      <li><b>An A4 proof</b> that shows the statement at its printed size</li>
-    </ul>
+    <h2>You get files for your printer</h2>
+    <p>
+      SVG and PDF files to place on the label, and an A4 proof that shows the statement at its
+      printed size.
+    </p>
   </section>
   <section>
-    <h2>It costs</h2>
-    <ul>
-      <li><b>Free</b> to make a statement, check it and download a preview</li>
-      <li><b>{price}</b> for one set of print-ready files, including GST</li>
+    <h2>You pay when it is ready to print</h2>
+    <p>
+      Making a statement, checking it and downloading a preview is free. The files for one label
+      cost {price}, including GST.
       {#if selling === false}
-        <li>Payments are not open yet.</li>
+        Payments are not open yet.
       {/if}
-    </ul>
-    <a class="secondary" href="/billing">See all prices</a>
+      <a href="/billing">See all prices</a>
+    </p>
+  </section>
+  <section>
+    <h2>Keep it on your phone</h2>
+    <p>
+      In the menu of your browser, choose “Install app” or “Add to Home Screen”. Energy Panel then
+      opens like any other app.
+    </p>
   </section>
 </div>
 
 <style>
-  .hello {
+  .first {
     display: grid;
-    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-    gap: 20px 56px;
-    align-items: center;
-    padding-top: 40px;
+    grid-template: 1fr auto / minmax(0, 5fr) minmax(0, 7fr);
+    height: 100svh;
+    min-height: 640px;
+    max-height: 1100px;
+    margin-top: calc(-1 * var(--bar));
+  }
+  .title {
+    padding: calc(var(--bar) + 32px) var(--gutter) 24px;
   }
   h1 {
-    max-width: 15ch;
-    font-size: 44px;
-    line-height: 1.04;
-    letter-spacing: -0.032em;
-  }
-  .hello p {
-    max-width: 52ch;
-    margin-top: 18px;
-    font-size: 16px;
-    color: var(--muted);
+    max-width: 8.4em;
+    font-size: clamp(52px, 5.7vw, 92px);
+    line-height: 0.98;
+    letter-spacing: -0.022em;
   }
   figure {
-    padding-top: 12px;
-    border-top: 2px solid var(--ink);
-    font-size: 13px;
-    color: var(--muted);
-  }
-  figure img {
-    display: block;
-    width: 100%;
-    height: auto;
-    margin-top: 12px;
-  }
-  .ask {
-    margin-top: 40px;
-    font-size: 17px;
-  }
-  .drinks {
-    display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 12px;
-    margin-top: 16px;
-  }
-  .drinks a {
+    --mm: min(0.92vw, 15px);
     position: relative;
-    display: flex;
-    flex-direction: column;
-    height: 352px;
-    padding: 18px 16px 16px;
-    border-radius: 18px;
-    text-decoration: none;
-  }
-  .drinks a:hover {
-    outline: 2px solid var(--ink);
-  }
-  .drinks a > :global(svg) {
-    width: 100%;
-    height: 256px;
-    margin: auto 0 16px;
-  }
-  strong {
-    font-size: 16px;
-    font-weight: 600;
-    line-height: 1.2;
-    letter-spacing: -0.01em;
-  }
-  .line {
-    min-height: 35px;
-    margin-top: 2px;
-    padding-right: 36px;
-    font-size: 13px;
-    line-height: 1.35;
-    color: var(--muted);
-  }
-  .arrow {
-    position: absolute;
-    right: 14px;
-    bottom: 18px;
+    grid-area: 1 / 2 / 3 / 3;
     display: grid;
     place-items: center;
-    width: 30px;
-    height: 30px;
-    border-radius: 50%;
-    background: var(--ink);
+    background: var(--red);
     color: #fff;
+    overflow: hidden;
+  }
+  figcaption {
+    position: absolute;
+    right: 32px;
+    bottom: 16px;
+    left: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    font-size: 15px;
+  }
+  figcaption .link {
+    min-height: 44px;
+  }
+  .narrow {
+    display: none;
+  }
+  .words {
+    display: grid;
+    gap: 26px;
+    justify-items: start;
+    padding: 0 var(--gutter) 40px;
+    font-size: 17px;
+  }
+  .words p {
+    max-width: 26em;
+  }
+  .words .primary {
+    width: 100%;
+    max-width: 380px;
   }
   .three {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 28px 48px;
-    margin-top: 64px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 40px;
+    padding: 88px var(--gutter) 0;
+  }
+  .three section {
+    padding-top: 16px;
+    border-top: 1px solid var(--ink);
   }
   .three h2 {
-    margin-bottom: 14px;
-    padding-bottom: 12px;
-    border-bottom: 2px solid var(--ink);
-    font-size: 17px;
+    max-width: 10em;
   }
-  .three li {
-    padding: 4px 0;
-  }
-  b {
-    font-weight: 600;
-  }
-  .three .secondary {
+  .three p {
+    max-width: 34ch;
     margin-top: 14px;
+    color: var(--mid);
+  }
+  .three a {
+    color: var(--ink);
+    white-space: nowrap;
   }
 
-  @media (max-width: 1080px) {
-    .drinks {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-    .drinks a {
-      height: 300px;
-    }
-    .drinks a > :global(svg) {
-      height: 204px;
+  @media (max-width: 1199px) {
+    .three {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
-  @media (max-width: 760px) {
-    .hello {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 12px;
-      padding-top: 18px;
+  /* A phone: the title, the statement at its printed size, and the way in at the bottom. */
+  @media (max-width: 899px) {
+    .first {
+      display: flex;
+      flex-direction: column;
+      height: auto;
+      min-height: calc(100svh - var(--bar));
+      max-height: none;
+      margin-top: 0;
+    }
+    .title {
+      padding: 18px var(--gutter) 26px;
     }
     h1 {
-      font-size: 31px;
-    }
-    .hello p {
-      margin-top: 12px;
-      font-size: 15px;
+      max-width: none;
+      font-size: clamp(36px, 10.8vw, 56px);
+      line-height: 1.03;
     }
     figure {
-      display: grid;
-      grid-template-columns: 78px minmax(0, 1fr);
-      gap: 14px;
-      align-items: start;
-      padding-top: 10px;
-      font-size: 12.5px;
-      line-height: 1.35;
+      --mm: min(var(--screen), calc((100vw - 48px) / 54.8));
+      flex: 1;
+      min-height: 320px;
+      padding-bottom: 34px;
     }
-    figure img {
-      margin-top: 2px;
-    }
-    .ask {
-      margin-top: 24px;
-      font-size: 16px;
-    }
-    .drinks {
-      gap: 8px;
-      margin-top: 12px;
-    }
-    .drinks a {
-      height: 206px;
-      padding: 12px 11px 11px;
-      border-radius: 14px;
-    }
-    .drinks a > :global(svg) {
-      height: 122px;
-      margin-bottom: 10px;
-    }
-    strong {
+    figcaption {
+      right: var(--gutter);
+      bottom: 6px;
+      left: var(--gutter);
       font-size: 14px;
     }
-    .line {
-      min-height: 33px;
-      padding-right: 0;
-      font-size: 12px;
+    .narrow {
+      display: inline;
     }
-    .arrow {
-      top: 9px;
-      right: 9px;
-      bottom: auto;
-      width: 24px;
-      height: 24px;
+    .wide {
+      display: none;
+    }
+    .words {
+      gap: 18px;
+      padding: 20px var(--gutter);
+      font-size: 16px;
+    }
+    .words .primary {
+      max-width: none;
     }
     .three {
       grid-template-columns: minmax(0, 1fr);
-      gap: 32px;
-      margin-top: 44px;
+      gap: 34px;
+      padding-top: 52px;
+    }
+    .three p {
+      max-width: 44ch;
+      margin-top: 10px;
+    }
+  }
+  @media (max-width: 899px) and (max-height: 760px) {
+    .title {
+      padding: 6px var(--gutter) 16px;
+    }
+    figure {
+      min-height: 256px;
+    }
+    .words {
+      gap: 12px;
+      padding: 14px var(--gutter);
     }
   }
 </style>

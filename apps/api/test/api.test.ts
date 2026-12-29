@@ -73,6 +73,39 @@ describe('POST /api/preview', () => {
     );
   });
 
+  it('says where each entered value stands on the statement', async () => {
+    const { post } = setup();
+    const body = await json(await post('preview', { inputs: fsanz, options: { width_mm: 50 } }));
+    const { abv, package_ml, serving_ml, kj_per_100ml } = body.preview.spots;
+    // The standard drinks follow the serving size on one line, under the servings.
+    expect(abv.bottom).toBe(serving_ml.bottom);
+    expect(abv.left).toBeGreaterThan(serving_ml.right);
+    expect(package_ml.bottom).toBeLessThan(serving_ml.bottom);
+    // The energy per 100 mL is in the last row, in the right-hand column.
+    expect(kj_per_100ml.bottom).toBeGreaterThan(serving_ml.bottom);
+    expect(kj_per_100ml.left).toBeGreaterThan(50);
+    for (const spot of [abv, package_ml, serving_ml, kj_per_100ml]) {
+      expect(spot.right).toBeGreaterThan(spot.left);
+      expect(spot.right).toBeLessThan(100);
+      expect(spot.bottom).toBeLessThan(100);
+    }
+  });
+
+  it('gives the lines of an unfinished statement as soon as they are known', async () => {
+    const { post } = setup();
+    const partial = async (inputs: Record<string, number>) =>
+      (await json(await post('preview', { inputs, options: { width_mm: 50 } }))).statement.partial;
+    expect(await partial({})).toEqual({ servings: null, standardDrinks: null });
+    expect(await partial({ package_ml: 750, serving_ml: 100 })).toEqual({
+      servings: '7.5',
+      standardDrinks: null,
+    });
+    expect(await partial({ abv: 21.1, serving_ml: 60 })).toEqual({
+      servings: null,
+      standardDrinks: '1 standard drink',
+    });
+  });
+
   it('rejects malformed, cross-site and oversized requests', async () => {
     const { post } = setup();
     expect((await post('preview', '{not json')).status).toBe(400);

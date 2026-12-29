@@ -19,6 +19,7 @@ import { base64 } from '../crypto.ts';
 import { renderExportFiles } from '../export-files.ts';
 import { noStore, overLimit, problem, readBody, resolveIssueDate } from '../http.ts';
 import { exportRequestSchema, previewRequestSchema } from '../schema.ts';
+import { partialLines, valueSpots } from '../spots.ts';
 
 /** Marks that this browser has used its free preview export. */
 export const FREE_EXPORT_COOKIE = 'ep_free_export';
@@ -60,6 +61,7 @@ export function registerStatementRoutes(app: Hono<AppEnv>, deps: Deps) {
         statement: {
           ...statement,
           description: plan.content ? describePanel(plan.content) : null,
+          partial: partialLines(inputs as StatementInputs, rules),
         },
         preview: preview && {
           png: base64(preview.png),
@@ -68,6 +70,7 @@ export function registerStatementRoutes(app: Hono<AppEnv>, deps: Deps) {
           pxPerMm: preview.pxPerMm,
           widthMm: plan.layout!.width,
           heightMm: plan.layout!.height,
+          spots: valueSpots(plan, rules),
         },
         freeExport: { available: getCookie(c, FREE_EXPORT_COOKIE) === undefined },
       },

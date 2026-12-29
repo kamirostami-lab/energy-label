@@ -1,8 +1,3 @@
-// What the page on screen tells the frame around it: whose colours to wear, and whether a label is
-// being made. While one is, a phone shows the step's own buttons where the navigation stands.
-import type { BeverageTypeId } from '@energy-panel/panel';
-
-export const frame = $state<{ drink: BeverageTypeId; making: boolean }>({
-  drink: 'wine',
-  making: false,
-});
+// What the page on screen tells the frame around it: whether a label is being made, when the steps
+// stand where the navigation otherwise does, and whether the header stands on the red.
+export const frame = $state<{ making: boolean; onRed: boolean }>({ making: false, onRed: false });

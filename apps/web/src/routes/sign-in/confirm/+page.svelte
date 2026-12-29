@@ -75,18 +75,16 @@
 <style>
   main {
     display: grid;
-    gap: 14px;
+    gap: 22px;
     justify-items: start;
+    align-content: start;
+    min-height: 60vh;
     padding-top: 40px;
   }
-  h1 {
-    font-size: 32px;
-  }
   p {
-    color: var(--muted);
+    color: var(--mid);
   }
   b {
-    font-weight: 600;
     color: var(--ink);
     overflow-wrap: anywhere;
   }

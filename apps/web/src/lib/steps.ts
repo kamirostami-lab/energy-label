@@ -1,12 +1,11 @@
-// The four steps of making a label: what each one asks for, what is still missing, and the short
-// list of checks beside the drawing. Kept free of Svelte so it can be tested.
+// The three steps of making a label: what each one asks for, what is still missing, and the short
+// list of checks. Kept free of Svelte so it can be tested.
 import type { Finding, StatementValues } from '@energy-panel/panel';
 import { parseNumber, type FormState } from './request';
 
 export const STEPS = [
-  { id: 'drink', label: 'Drink' },
-  { id: 'serving', label: 'Serving' },
-  { id: 'panel', label: 'Panel' },
+  { id: 'numbers', label: 'Numbers' },
+  { id: 'print', label: 'Print' },
   { id: 'files', label: 'Files' },
 ] as const;
 
@@ -15,19 +14,19 @@ export type Field = NonNullable<Finding['field']> | 'producer' | 'sku';
 
 /** The step that asks for each field. */
 const STEP_OF: Readonly<Partial<Record<Field, StepId>>> = {
-  abv: 'drink',
-  standardised_beverage: 'drink',
-  package_ml: 'drink',
-  package_word: 'drink',
-  package_surface_area_cm2: 'drink',
-  nip_displayed: 'drink',
-  serving_ml: 'serving',
-  servings: 'serving',
-  kj_per_100ml: 'serving',
-  cal_per_100ml: 'serving',
-  energy_units: 'serving',
-  width_mm: 'panel',
-  colour: 'panel',
+  abv: 'numbers',
+  package_ml: 'numbers',
+  serving_ml: 'numbers',
+  servings: 'numbers',
+  kj_per_100ml: 'numbers',
+  cal_per_100ml: 'numbers',
+  package_word: 'numbers',
+  standardised_beverage: 'numbers',
+  package_surface_area_cm2: 'numbers',
+  nip_displayed: 'numbers',
+  width_mm: 'print',
+  colour: 'print',
+  energy_units: 'print',
   producer: 'files',
   sku: 'files',
 };
@@ -37,7 +36,7 @@ const INPUT_OF: Readonly<Partial<Record<Field, string>>> = {
   package_ml: 'package-ml',
   package_word: 'package-word-custom',
   package_surface_area_cm2: 'area',
-  serving_ml: 'serving-custom',
+  serving_ml: 'serving-ml',
   kj_per_100ml: 'kj',
   width_mm: 'width-custom',
 };
@@ -46,11 +45,10 @@ const INPUT_OF: Readonly<Partial<Record<Field, string>>> = {
 const GROUP_OF: Readonly<Partial<Record<Field, string>>> = {
   standardised_beverage: 'standardised',
   package_word: 'package-word',
-  serving_ml: 'serving',
   width_mm: 'width',
 };
 
-export const stepOf = (field: Field | undefined): StepId => (field && STEP_OF[field]) ?? 'drink';
+export const stepOf = (field: Field | undefined): StepId => (field && STEP_OF[field]) ?? 'numbers';
 
 /** Moves the focus to where a field is entered or chosen, on the step that is showing. */
 export function focusField(field: Field): void {
@@ -62,9 +60,16 @@ export function focusField(field: Field): void {
   target?.focus();
 }
 
+/** The names the steps had before 27 December 2026, which bookmarks can still hold. */
+const EARLIER: Readonly<Record<string, StepId>> = {
+  '#drink': 'numbers',
+  '#serving': 'numbers',
+  '#panel': 'print',
+};
+
 /** The step an address names after its #, or null for the first screen. */
 export function stepFromHash(hash: string): StepId | null {
-  return STEPS.find((step) => `#${step.id}` === hash)?.id ?? null;
+  return STEPS.find((step) => `#${step.id}` === hash)?.id ?? EARLIER[hash] ?? null;
 }
 
 /** The number typed or chosen for the serving, in mL. */
@@ -83,25 +88,22 @@ const positive = (value: number | null) => value !== null && value > 0;
 /**
  * Required fields of a step that cannot be right as they stand, in screen order. Answered from the
  * form alone, so a step can be left without waiting for the server, which checks everything again.
- * Below `minAbvPercent` the drink step also asks whether the Code names the drink.
+ * Below `minAbvPercent` the first step also asks whether the Code names the drink.
  */
 export function gaps(step: StepId, form: FormState, minAbvPercent = 0): Field[] {
   const abv = parseNumber(form.abv);
   const unanswered = abv !== null && abv < minAbvPercent && form.standardised === '';
   switch (step) {
-    case 'drink':
+    case 'numbers':
       return [
         ...(abv !== null && abv >= 0 && abv <= 100 ? [] : ['abv' as const]),
-        ...(unanswered ? ['standardised_beverage' as const] : []),
         ...(positive(parseNumber(form.packageMl)) ? [] : ['package_ml' as const]),
-        ...(packageWordOf(form) !== '' ? [] : ['package_word' as const]),
-      ];
-    case 'serving':
-      return [
         ...(positive(servingOf(form)) ? [] : ['serving_ml' as const]),
         ...(positive(parseNumber(form.kj)) ? [] : ['kj_per_100ml' as const]),
+        ...(packageWordOf(form) !== '' ? [] : ['package_word' as const]),
+        ...(unanswered ? ['standardised_beverage' as const] : []),
       ];
-    case 'panel':
+    case 'print':
       return positive(widthOf(form)) ? [] : ['width_mm'];
     case 'files':
       return [];
@@ -115,21 +117,6 @@ export const firstGap = (form: FormState, minAbvPercent = 0): StepId | null =>
 /** "750 mL", and "30 L" for a keg. */
 export const volume = (ml: number) => (ml >= 5000 ? `${ml / 1000} L` : `${ml} mL`);
 
-/** What a finished step holds, under its name. */
-export function summary(step: StepId, form: FormState, drink: string): string {
-  if (gaps(step, form).length > 0) return step === 'drink' ? drink : '';
-  switch (step) {
-    case 'drink':
-      return `${drink}, ${volume(parseNumber(form.packageMl)!)}`;
-    case 'serving':
-      return `${servingOf(form)} mL`;
-    case 'panel':
-      return `${widthOf(form)} mm`;
-    case 'files':
-      return '';
-  }
-}
-
 const NAMES: Readonly<Partial<Record<Field, string>>> = {
   abv: 'alcohol',
   standardised_beverage: 'whether the Code names this drink',
@@ -140,6 +127,21 @@ const NAMES: Readonly<Partial<Record<Field, string>>> = {
   width_mm: 'width',
 };
 
+const NUMBERS: ReadonlySet<Field> = new Set(['abv', 'package_ml', 'serving_ml', 'kj_per_100ml']);
+
+/** What the button of the first step says while something is missing, or null when nothing is. */
+export function stillToEnter(form: FormState, minAbvPercent = 0): string | null {
+  const missing = gaps('numbers', form, minAbvPercent);
+  if (missing.length === 0) return null;
+  if (missing.length > 1) {
+    const numbers = missing.every((field) => NUMBERS.has(field));
+    return `${missing.length} ${numbers ? 'numbers' : 'answers'} still to enter`;
+  }
+  return missing[0] === 'standardised_beverage'
+    ? 'One question still to answer'
+    : `Still to enter: ${NAMES[missing[0]!]}`;
+}
+
 const andList = (items: readonly string[]) =>
   items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`;
 
@@ -149,7 +151,7 @@ export interface Check {
   text: string;
 }
 
-/** The list beside the drawing: what is missing, what to look at, and what is finished. */
+/** The list of a step: what is missing, what to look at, and what is finished. */
 export function checks(
   form: FormState,
   statement: { warnings: Finding[]; values: StatementValues | null } | null,
@@ -165,7 +167,7 @@ export function checks(
     });
   }
   for (const finding of statement.warnings) {
-    // Named above in fewer words; and the number of servings stands beside the drawing.
+    // Named above in fewer words; and the number of servings stands on the statement.
     if (finding.severity === 'block' && finding.field && missing.includes(finding.field)) continue;
     if (finding.code === 'SERVINGS_NOT_WHOLE') continue;
     list.push({
